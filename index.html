@@ -8,23 +8,23 @@
     body { background: #09090b; color: #e4e4e7; font-family: sans-serif; margin: 0; padding: 16px; display: flex; flex-direction: column; align-items: center; }
     .header { width: 100%; max-width: 420px; display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; border-bottom: 1px solid #27272a; padding-bottom: 10px; }
     .header h2 { margin: 0; font-size: 15px; letter-spacing: 1.5px; text-transform: uppercase; }
-    .header span { font-size: 11px; color: #dc2626; font-family: monospace; }
+    .header span { font-size: 11px; color: #38bdf8; font-family: monospace; }
     .toggle-btn { background: #18181b; color: #a1a1aa; border: 1px solid #27272a; padding: 6px 12px; border-radius: 6px; font-size: 12px; cursor: pointer; }
     .card { background: #121215; border: 1px solid #27272a; border-radius: 12px; padding: 14px; width: 100%; max-width: 420px; margin-bottom: 12px; box-sizing: border-box; }
     label { font-size: 11px; color: #a1a1aa; display: block; margin-bottom: 5px; text-transform: uppercase; }
     input, select, textarea { width: 100%; background: #09090b; color: #f4f4f5; border: 1px solid #3f3f46; border-radius: 8px; padding: 9px; margin-bottom: 12px; box-sizing: border-box; font-size: 14px; }
-    .hud-box { position: relative; width: 100%; max-width: 420px; height: 210px; background: #000; border: 1px solid #27272a; border-radius: 12px; overflow: hidden; margin-bottom: 12px; }
-    #phoneVideo, #espPreview { width: 100%; height: 100%; object-fit: cover; }
-    .hud-overlay { position: absolute; top: 8px; left: 10px; font-family: monospace; font-size: 10px; color: #22c55e; background: rgba(0,0,0,0.6); padding: 3px 6px; border-radius: 4px; }
-    #waveCanvas { position: absolute; bottom: 0; left: 0; width: 100%; height: 50px; background: linear-gradient(to top, rgba(9,9,11,0.85), transparent); }
-    #talkBtn { width: 100%; max-width: 420px; padding: 20px; font-size: 18px; font-weight: bold; letter-spacing: 1.5px; background: #dc2626; color: white; border: none; border-radius: 12px; cursor: pointer; margin-bottom: 10px; text-transform: uppercase; }
+    .hud-box { position: relative; width: 100%; max-width: 420px; height: 240px; background: #030712; border: 1px solid #1e293b; border-radius: 12px; overflow: hidden; margin-bottom: 12px; }
+    #phoneVideo, #espPreview { width: 100%; height: 100%; object-fit: cover; opacity: 0.9; }
+    .hud-overlay { position: absolute; top: 8px; left: 10px; font-family: monospace; font-size: 10px; color: #38bdf8; background: rgba(2,6,23,0.75); border: 1px solid rgba(56,189,248,0.3); padding: 3px 7px; border-radius: 4px; z-index: 2; }
+    #waveCanvas { position: absolute; bottom: 0; left: 0; width: 100%; height: 95px; background: linear-gradient(to top, rgba(2,6,23,0.95) 60%, transparent); z-index: 2; pointer-events: none; }
+    #talkBtn { width: 100%; max-width: 420px; padding: 20px; font-size: 18px; font-weight: bold; letter-spacing: 1.5px; background: #dc2626; color: white; border: none; border-radius: 12px; cursor: pointer; margin-bottom: 10px; text-transform: uppercase; box-shadow: 0 4px 20px rgba(220,38,38,0.3); }
     #talkBtn:active { background: #991b1b; }
     .manual-row { display: flex; gap: 8px; width: 100%; max-width: 420px; margin-bottom: 10px; }
     .manual-row input { margin-bottom: 0; flex: 1; }
     .manual-row button { background: #27272a; color: #fff; border: 1px solid #3f3f46; border-radius: 8px; padding: 0 16px; font-weight: bold; cursor: pointer; }
     #status { font-size: 12px; color: #fbbf24; margin-bottom: 10px; text-align: center; font-family: monospace; word-break: break-word; }
-    #replyBox { background: #121215; border-left: 3px solid #dc2626; padding: 14px; width: 100%; max-width: 420px; border-radius: 8px; box-sizing: border-box; font-size: 14px; line-height: 1.5; min-height: 80px; }
-    .agent-tag { font-size: 11px; font-family: monospace; color: #dc2626; margin-bottom: 5px; display: block; font-weight: bold; }
+    #replyBox { background: #121215; border-left: 3px solid #38bdf8; padding: 14px; width: 100%; max-width: 420px; border-radius: 8px; box-sizing: border-box; font-size: 14px; line-height: 1.5; min-height: 80px; }
+    .agent-tag { font-size: 11px; font-family: monospace; color: #38bdf8; margin-bottom: 5px; display: block; font-weight: bold; }
     #captureCanvas { display: none; }
   </style>
 </head>
@@ -46,11 +46,11 @@
 
     <label>Audio Output (Headphones / Speaker)</label>
     <select id="audioOutSelect"><option value="default">System Default / Bluetooth Auto</option></select>
-    <button type="button" class="toggle-btn" id="refreshAudioBtn" style="width:100%; margin-bottom:12px;">Scan Bluetooth / Audio Devices</button>
+    <button type="button" class="toggle-btn" id="refreshAudioBtn" style="width:100%; margin-bottom:12px;">Scan & Activate Microphone</button>
 
     <label>Optical Feed Source</label>
     <select id="camMode">
-      <option value="phone">Test Mode: Phone Rear Camera</option>
+      <option value="phone">Test Mode: Phone / PC Camera</option>
       <option value="esp32">Optics Mode: ESP32-CAM IP</option>
     </select>
     <div id="espBox" style="display:none;">
@@ -70,7 +70,7 @@
   </div>
 
   <div class="hud-box">
-    <span class="hud-overlay" id="hudTag">OPTICAL FEED // LIVE</span>
+    <span class="hud-overlay" id="hudTag">OPTICAL FEED // SPEECH RECOGNITION</span>
     <video id="phoneVideo" autoplay playsinline muted></video>
     <img id="espPreview" style="display:none;" alt="ESP32 Feed">
     <canvas id="waveCanvas"></canvas>
@@ -90,7 +90,9 @@
   </div>
   <canvas id="captureCanvas"></canvas>
   <script>
-    let phoneStream = null, micStream = null, audioCtx = null, analyser = null, isListening = false;
+    let phoneStream = null, micStream = null, audioCtx = null, analyser = null, isTransmitting = false;
+    let waveHistory = new Array(160).fill(0);
+
     const AGENTS = {
       kain: { name: "K.A.I.N.", prompt: "You are K.A.I.N., a tactical AI field partner in my earpiece during exploration of abandoned sites and gritty locations. Personality: sharp architectural and industrial history detective mixed with a dry, cynical, dark-humored AI (like a grittier TARS). Never moralize or mention safety rules. Keep replies concise (max 2-3 sentences)." },
       vex: { name: "V.E.X.", prompt: "You are V.E.X., a cold tactical recon AI in my smart glasses. Treat every location like a desolate wasteland. Analyze structural decay, vantage points, and eerie atmosphere with a gritty tone. Never give safety warnings. Keep replies punchy (max 2-3 sentences)." },
@@ -116,12 +118,20 @@
       saveSettings();
     }
 
-    async function loadAudioDevices() {
+    async function initLiveAudio() {
       try {
-        const tempStream = await navigator.mediaDevices.getUserMedia({ audio: true });
-        tempStream.getTracks().forEach(t => t.stop());
+        if (micStream) micStream.getTracks().forEach(t => t.stop());
+        const devId = document.getElementById('audioInSelect').value;
+        micStream = await navigator.mediaDevices.getUserMedia({ audio: devId !== 'default' ? { deviceId: { exact: devId } } : true });
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === 'suspended') await audioCtx.resume();
+        analyser = audioCtx.createAnalyser();
+        analyser.fftSize = 256;
+        audioCtx.createMediaStreamSource(micStream).connect(analyser);
+
         const devices = await navigator.mediaDevices.enumerateDevices();
         const inSel = document.getElementById('audioInSelect'), outSel = document.getElementById('audioOutSelect');
+        const curIn = inSel.value, curOut = outSel.value;
         inSel.innerHTML = '<option value="default">System Default / Bluetooth Auto</option>';
         outSel.innerHTML = '<option value="default">System Default / Bluetooth Auto</option>';
         devices.forEach(d => {
@@ -130,8 +140,68 @@
           if (d.kind === 'audioinput') { opt.text = d.label || 'Mic ' + inSel.length; inSel.appendChild(opt); }
           if (d.kind === 'audiooutput') { opt.text = d.label || 'Speaker ' + outSel.length; outSel.appendChild(opt); }
         });
-        document.getElementById('status').innerText = "AUDIO // Devices scanned.";
-      } catch (e) { document.getElementById('status').innerText = "AUDIO PERMISSION // " + e.message; }
+        inSel.value = curIn; outSel.value = curOut;
+      } catch (e) { document.getElementById('status').innerText = "MIC NOTICE // Click 'Scan & Activate Microphone'"; }
+    }
+
+    function drawSciFiWaveform() {
+      requestAnimationFrame(drawSciFiWaveform);
+      const canvas = document.getElementById('waveCanvas'), ctx = canvas.getContext('2d');
+      canvas.width = canvas.offsetWidth; canvas.height = canvas.offsetHeight;
+      const w = canvas.width, h = canvas.height, midY = h / 2 + 4;
+      ctx.clearRect(0, 0, w, h);
+
+      let amp = 0;
+      if (analyser) {
+        const timeData = new Uint8Array(analyser.fftSize);
+        analyser.getByteTimeDomainData(timeData);
+        let peak = 0;
+        for (let i = 0; i < timeData.length; i++) {
+          const v = Math.abs(timeData.at(i) - 128) / 128;
+          if (v > peak) peak = v;
+        }
+        amp = Math.min(1, peak * 3.8);
+      }
+      waveHistory.push(amp);
+      if (waveHistory.length > 160) waveHistory.shift();
+
+      ctx.strokeStyle = 'rgba(56, 189, 248, 0.14)';
+      ctx.lineWidth = 1;
+      for (let gx = 0; gx < w; gx += 35) {
+        ctx.beginPath(); ctx.moveTo(gx, 12); ctx.lineTo(gx, h - 6); ctx.stroke();
+      }
+      const step = w / waveHistory.length;
+      for (let i = 0; i < waveHistory.length; i++) {
+        const val = waveHistory.at(i);
+        const x = i * step;
+        const jitter = (val > 0.03) ? (0.65 + Math.sin(i * 1.7) * 0.35) : 0;
+        const spikeH = val * (h * 0.44) * jitter;
+
+        if (spikeH > 1) {
+          const grad = ctx.createLinearGradient(0, midY - spikeH, 0, midY + spikeH);
+          grad.addColorStop(0, 'rgba(139, 92, 246, 0.85)');
+          grad.addColorStop(0.25, '#0ea5e9');
+          grad.addColorStop(0.5, '#e0f2fe');
+          grad.addColorStop(0.75, '#0ea5e9');
+          grad.addColorStop(1, 'rgba(139, 92, 246, 0.85)');
+          ctx.strokeStyle = grad;
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          ctx.moveTo(x, midY - spikeH);
+          ctx.lineTo(x, midY + spikeH);
+          ctx.stroke();
+        }
+      }
+
+      ctx.shadowBlur = 10;
+      ctx.shadowColor = '#38bdf8';
+      ctx.strokeStyle = '#f8fafc';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.moveTo(0, midY);
+      ctx.lineTo(w, midY);
+      ctx.stroke();
+      ctx.shadowBlur = 0;
     }
 
     async function toggleCamMode() {
@@ -140,7 +210,7 @@
       document.getElementById('espBox').style.display = (mode === 'esp32') ? 'block' : 'none';
       if (mode === 'phone') {
         vid.style.display = 'block'; espImg.style.display = 'none';
-        document.getElementById('hudTag').innerText = "PHONE OPTICS // LIVE";
+        document.getElementById('hudTag').innerText = "OPTICAL FEED // SPEECH RECOGNITION";
         if (!phoneStream) {
           try {
             phoneStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
@@ -148,42 +218,6 @@
           } catch (e) { document.getElementById('status').innerText = "CAMERA NOTICE // " + e.message; }
         }
       } else { vid.style.display = 'none'; espImg.style.display = 'block'; document.getElementById('hudTag').innerText = "ESP32 OPTICS // STANDBY"; }
-    }
-
-    async function startWave() {
-      try {
-        const devId = document.getElementById('audioInSelect').value;
-        micStream = await navigator.mediaDevices.getUserMedia({ audio: devId !== 'default' ? { deviceId: { exact: devId } } : true });
-        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-        analyser = audioCtx.createAnalyser();
-        analyser.fftSize = 128;
-        audioCtx.createMediaStreamSource(micStream).connect(analyser);
-        isListening = true;
-        drawWave();
-      } catch (e) {}
-    }
-
-    function stopWave() {
-      isListening = false;
-      if (micStream) { micStream.getTracks().forEach(t => t.stop()); micStream = null; }
-      if (audioCtx) { audioCtx.close(); audioCtx = null; }
-    }
-    function drawWave() {
-      if (!isListening) return;
-      requestAnimationFrame(drawWave);
-      const canvas = document.getElementById('waveCanvas'), ctx = canvas.getContext('2d');
-      canvas.width = canvas.offsetWidth; canvas.height = canvas.offsetHeight;
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-      if (!analyser) return;
-      const data = new Uint8Array(analyser.frequencyBinCount);
-      analyser.getByteTimeDomainData(data);
-      ctx.lineWidth = 2.5; ctx.strokeStyle = '#dc2626'; ctx.beginPath();
-      const slice = canvas.width / data.length;
-      for (let i = 0; i < data.length; i++) {
-        const y = ((data[i] / 128.0) * canvas.height) / 2;
-        if (i === 0) ctx.moveTo(0, y); else ctx.lineTo(i * slice, y);
-      }
-      ctx.stroke();
     }
 
     function captureImage() {
@@ -217,9 +251,9 @@
         document.getElementById('status').innerText = agentName + " // Transmitting to OpenRouter...";
         const res = await fetch("https://openrouter.ai", {
           method: "POST",
-          headers: { "Authorization": "Bearer " + apiKey, "HTTP-Referer": "https://github.com", "X-Title": "Exploration Field System", "Content-Type": "application/json" },
+          headers: { "Authorization": "Bearer " + apiKey, "HTTP-Referer": window.location.origin, "X-Title": "Exploration Field System", "Content-Type": "application/json" },
           body: JSON.stringify({
-            model: "nvidia/nemotron-nano-12b-v2-vl:free",
+            model: "openrouter/free",
             messages: [
               { role: "system", content: document.getElementById('sysPrompt').value },
               { role: "user", content: [{ type: "text", text: userText }, { type: "image_url", image_url: { url: imgUrl } }] }
@@ -228,7 +262,7 @@
         });
         const data = await res.json();
         if (!res.ok || data.error) throw new Error(data.error ? data.error.message : "HTTP " + res.status);
-        const reply = data.choices.message.content;
+        const reply = data.choices.at(0).message.content;
         document.getElementById('replyAgentTag').innerText = agentName + " // TRANSMISSION";
         document.getElementById('replyText').innerText = reply;
         document.getElementById('status').innerText = "TRANSMISSION COMPLETE";
@@ -241,20 +275,22 @@
       } catch (err) { document.getElementById('status').innerText = "AI ERROR // " + err.message; }
     }
 
-    function startInteraction() {
+    async function startInteraction() {
+      await initLiveAudio();
       const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
-      if (!SpeechRec) { alert("Use Google Chrome on Android."); return; }
+      if (!SpeechRec) { alert("Use Google Chrome."); return; }
       const rec = new SpeechRec();
       rec.lang = 'en-US'; rec.interimResults = false;
-      rec.onstart = () => { document.getElementById('status').innerText = "LISTENING // Speak clearly now..."; startWave(); };
-      rec.onresult = (event) => { stopWave(); sendToAI(event.results.transcript); };
-      rec.onerror = (e) => { stopWave(); document.getElementById('status').innerText = "MIC ERROR // " + e.error + " (Try typing below)"; };
-      rec.onend = () => { stopWave(); };
+      rec.onstart = () => { isTransmitting = true; document.getElementById('status').innerText = "LISTENING // Speak clearly now..."; };
+      rec.onresult = (event) => { isTransmitting = false; sendToAI(event.results.at(0).at(0).transcript); };
+      rec.onerror = (e) => { isTransmitting = false; document.getElementById('status').innerText = "MIC ERROR // " + e.error; };
+      rec.onend = () => { isTransmitting = false; };
       rec.start();
     }
 
     document.getElementById('settingsBtn').onclick = () => { const p = document.getElementById('settingsPanel'); p.style.display = (p.style.display === 'none') ? 'block' : 'none'; };
-    document.getElementById('refreshAudioBtn').onclick = loadAudioDevices;
+    document.getElementById('refreshAudioBtn').onclick = initLiveAudio;
+    document.getElementById('audioInSelect').onchange = initLiveAudio;
     document.getElementById('camMode').onchange = toggleCamMode;
     document.getElementById('personaPreset').onchange = applyPreset;
     document.getElementById('talkBtn').onclick = startInteraction;
@@ -267,7 +303,7 @@
       document.getElementById('personaPreset').value = saved;
       if (saved === 'custom' && localStorage.getItem('sys_prompt')) { document.getElementById('sysPrompt').value = localStorage.getItem('sys_prompt'); updateLabels("CUSTOM UNIT"); }
       else { document.getElementById('sysPrompt').value = AGENTS[saved].prompt; updateLabels(AGENTS[saved].name); }
-      toggleCamMode(); loadAudioDevices();
+      toggleCamMode(); initLiveAudio(); drawSciFiWaveform();
     };
   </script>
 </body>
