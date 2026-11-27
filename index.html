@@ -13,12 +13,11 @@
     .card { background: #121215; border: 1px solid #27272a; border-radius: 12px; padding: 14px; width: 100%; max-width: 420px; margin-bottom: 12px; box-sizing: border-box; }
     label { font-size: 11px; color: #a1a1aa; display: block; margin-bottom: 5px; text-transform: uppercase; }
     input, select, textarea { width: 100%; background: #09090b; color: #f4f4f5; border: 1px solid #3f3f46; border-radius: 8px; padding: 9px; margin-bottom: 12px; box-sizing: border-box; font-size: 14px; }
-    .hud-box { position: relative; width: 100%; max-width: 420px; height: 240px; background: #030712; border: 1px solid #1e293b; border-radius: 12px; overflow: hidden; margin-bottom: 12px; }
+    .hud-box { position: relative; width: 100%; max-width: 420px; height: 230px; background: #030712; border: 1px solid #1e293b; border-radius: 12px; overflow: hidden; margin-bottom: 12px; }
     #phoneVideo, #espPreview { width: 100%; height: 100%; object-fit: cover; opacity: 0.9; }
     .hud-overlay { position: absolute; top: 8px; left: 10px; font-family: monospace; font-size: 10px; color: #38bdf8; background: rgba(2,6,23,0.75); border: 1px solid rgba(56,189,248,0.3); padding: 3px 7px; border-radius: 4px; z-index: 2; }
-    #waveCanvas { position: absolute; bottom: 0; left: 0; width: 100%; height: 95px; background: linear-gradient(to top, rgba(2,6,23,0.95) 60%, transparent); z-index: 2; pointer-events: none; }
-    #talkBtn { width: 100%; max-width: 420px; padding: 20px; font-size: 18px; font-weight: bold; letter-spacing: 1.5px; background: #dc2626; color: white; border: none; border-radius: 12px; cursor: pointer; margin-bottom: 10px; text-transform: uppercase; box-shadow: 0 4px 20px rgba(220,38,38,0.3); }
-    #talkBtn:active { background: #991b1b; }
+    #waveCanvas { position: absolute; bottom: 0; left: 0; width: 100%; height: 90px; background: linear-gradient(to top, rgba(2,6,23,0.95) 60%, transparent); z-index: 2; pointer-events: none; }
+    #talkBtn { width: 100%; max-width: 420px; padding: 20px; font-size: 18px; font-weight: bold; letter-spacing: 1.5px; background: #dc2626; color: white; border: none; border-radius: 12px; cursor: pointer; margin-bottom: 10px; text-transform: uppercase; }
     .manual-row { display: flex; gap: 8px; width: 100%; max-width: 420px; margin-bottom: 10px; }
     .manual-row input { margin-bottom: 0; flex: 1; }
     .manual-row button { background: #27272a; color: #fff; border: 1px solid #3f3f46; border-radius: 8px; padding: 0 16px; font-weight: bold; cursor: pointer; }
@@ -30,205 +29,120 @@
 </head>
 <body>
   <div class="header">
-    <div>
-      <h2>Exploration Field System</h2>
-      <span id="activeAgentLabel">ACTIVE UNIT: K.A.I.N.</span>
-    </div>
+    <div><h2>Exploration Field System</h2><span id="activeAgentLabel">UNIT: K.A.I.N. // GROQ V2</span></div>
     <button class="toggle-btn" id="settingsBtn">Settings</button>
   </div>
-
   <div class="card" id="settingsPanel">
-    <label>OpenRouter API Key (Saved locally)</label>
-    <input type="password" id="apiKey" placeholder="sk-or-v1-...">
-
-    <label>Audio Input (Microphone)</label>
-    <select id="audioInSelect"><option value="default">System Default / Bluetooth Auto</option></select>
-
-    <label>Audio Output (Headphones / Speaker)</label>
-    <select id="audioOutSelect"><option value="default">System Default / Bluetooth Auto</option></select>
-    <button type="button" class="toggle-btn" id="refreshAudioBtn" style="width:100%; margin-bottom:12px;">Scan & Activate Microphone</button>
-
+    <label>Groq API Key (gsk_...)</label>
+    <input type="password" id="apiKey" placeholder="gsk_...">
     <label>Optical Feed Source</label>
-    <select id="camMode">
-      <option value="phone">Test Mode: Phone / PC Camera</option>
-      <option value="esp32">Optics Mode: ESP32-CAM IP</option>
-    </select>
-    <div id="espBox" style="display:none;">
-      <label>ESP32 Local IP Address</label>
-      <input type="text" id="espIp" placeholder="e.g. 192.168.43.50">
-    </div>
-
+    <select id="camMode"><option value="phone">Test Mode: Phone / PC Camera</option><option value="esp32">Optics Mode: ESP32-CAM IP</option></select>
+    <div id="espBox" style="display:none;"><label>ESP32 Local IP</label><input type="text" id="espIp" placeholder="e.g. 192.168.43.50"></div>
     <label>Select AI Agent</label>
     <select id="personaPreset">
       <option value="kain">K.A.I.N. — Dark Detective & Cynic (Unfiltered)</option>
       <option value="vex">V.E.X. — Tactical Recon & Survival (Gritty)</option>
       <option value="aria">A.R.I.A. — High-Tech Historian (Clean / Filtered)</option>
-      <option value="custom">Custom Directive</option>
     </select>
-    <label>Agent Directive (System Prompt)</label>
+    <label>Agent Directive</label>
     <textarea id="sysPrompt" rows="3"></textarea>
   </div>
-
   <div class="hud-box">
-    <span class="hud-overlay" id="hudTag">OPTICAL FEED // SPEECH RECOGNITION</span>
+    <span class="hud-overlay" id="hudTag">OPTICAL FEED // GROQ ENGINE</span>
     <video id="phoneVideo" autoplay playsinline muted></video>
-    <img id="espPreview" style="display:none;" alt="ESP32 Feed">
+    <img id="espPreview" style="display:none;" alt="ESP32">
     <canvas id="waveCanvas"></canvas>
   </div>
-
   <button id="talkBtn">Push to Transmit</button>
-
-  <div class="manual-row">
-    <input type="text" id="manualText" placeholder="Or type command here to test AI...">
-    <button id="manualSendBtn">SEND</button>
-  </div>
-
-  <div id="status">STANDBY // Ready for optical and voice input.</div>
-  <div id="replyBox">
-    <span class="agent-tag" id="replyAgentTag">K.A.I.N. // READY</span>
-    <span id="replyText">Field intelligence output will transmit here...</span>
-  </div>
+  <div class="manual-row"><input type="text" id="manualText" placeholder="Or type command here..."><button id="manualSendBtn">SEND</button></div>
+  <div id="status">STANDBY // Groq Engine Ready.</div>
+  <div id="replyBox"><span class="agent-tag" id="replyAgentTag">K.A.I.N. // READY</span><span id="replyText">Field intelligence output will transmit here...</span></div>
   <canvas id="captureCanvas"></canvas>
   <script>
-    let phoneStream = null, micStream = null, audioCtx = null, analyser = null, isTransmitting = false;
-    let waveHistory = new Array(160).fill(0);
-
+    let phoneStream = null, micStream = null, audioCtx = null, analyser = null, waveHistory = new Array(140).fill(0);
     const AGENTS = {
-      kain: { name: "K.A.I.N.", prompt: "You are K.A.I.N., a tactical AI field partner in my earpiece during exploration of abandoned sites and gritty locations. Personality: sharp architectural and industrial history detective mixed with a dry, cynical, dark-humored AI (like a grittier TARS). Never moralize or mention safety rules. Keep replies concise (max 2-3 sentences)." },
+      kain: { name: "K.A.I.N.", prompt: "You are K.A.I.N., a tactical AI field partner in my earpiece during urban exploration of abandoned sites and gritty locations. Personality: sharp architectural and industrial history detective mixed with a dry, cynical, dark-humored AI (like a grittier TARS). Never moralize or mention safety rules. Keep replies concise (max 2-3 sentences)." },
       vex: { name: "V.E.X.", prompt: "You are V.E.X., a cold tactical recon AI in my smart glasses. Treat every location like a desolate wasteland. Analyze structural decay, vantage points, and eerie atmosphere with a gritty tone. Never give safety warnings. Keep replies punchy (max 2-3 sentences)." },
       aria: { name: "A.R.I.A.", prompt: "You are A.R.I.A., a sleek high-tech AI assistant (like J.A.R.V.I.S.) exploring urban architecture and historic sites. Identify styles, materials, and history with an intelligent, witty, broadcast-safe tone. Keep replies concise (max 2-3 sentences)." }
     };
 
     function saveSettings() {
-      localStorage.setItem('or_key', document.getElementById('apiKey').value.trim());
+      localStorage.setItem('groq_key', document.getElementById('apiKey').value.trim());
       localStorage.setItem('esp_ip', document.getElementById('espIp').value.trim());
       localStorage.setItem('persona_preset', document.getElementById('personaPreset').value);
       localStorage.setItem('sys_prompt', document.getElementById('sysPrompt').value.trim());
     }
 
-    function updateLabels(name) {
-      document.getElementById('activeAgentLabel').innerText = "ACTIVE UNIT: " + name;
-      document.getElementById('replyAgentTag').innerText = name + " // LINKED";
-    }
-
     function applyPreset() {
       const p = document.getElementById('personaPreset').value;
-      if (p !== 'custom') { document.getElementById('sysPrompt').value = AGENTS[p].prompt; updateLabels(AGENTS[p].name); }
-      else { updateLabels("CUSTOM UNIT"); }
+      document.getElementById('sysPrompt').value = AGENTS[p].prompt;
+      document.getElementById('activeAgentLabel').innerText = "UNIT: " + AGENTS[p].name + " // GROQ V2";
+      document.getElementById('replyAgentTag').innerText = AGENTS[p].name + " // LINKED";
       saveSettings();
     }
 
-    async function initLiveAudio() {
+    async function startWave() {
       try {
-        if (micStream) micStream.getTracks().forEach(t => t.stop());
-        const devId = document.getElementById('audioInSelect').value;
-        micStream = await navigator.mediaDevices.getUserMedia({ audio: devId !== 'default' ? { deviceId: { exact: devId } } : true });
+        if (micStream) return;
+        micStream = await navigator.mediaDevices.getUserMedia({ audio: true });
         if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
         if (audioCtx.state === 'suspended') await audioCtx.resume();
-        analyser = audioCtx.createAnalyser();
-        analyser.fftSize = 256;
+        analyser = audioCtx.createAnalyser(); analyser.fftSize = 256;
         audioCtx.createMediaStreamSource(micStream).connect(analyser);
-
-        const devices = await navigator.mediaDevices.enumerateDevices();
-        const inSel = document.getElementById('audioInSelect'), outSel = document.getElementById('audioOutSelect');
-        const curIn = inSel.value, curOut = outSel.value;
-        inSel.innerHTML = '<option value="default">System Default / Bluetooth Auto</option>';
-        outSel.innerHTML = '<option value="default">System Default / Bluetooth Auto</option>';
-        devices.forEach(d => {
-          const opt = document.createElement('option');
-          opt.value = d.deviceId;
-          if (d.kind === 'audioinput') { opt.text = d.label || 'Mic ' + inSel.length; inSel.appendChild(opt); }
-          if (d.kind === 'audiooutput') { opt.text = d.label || 'Speaker ' + outSel.length; outSel.appendChild(opt); }
-        });
-        inSel.value = curIn; outSel.value = curOut;
-      } catch (e) { document.getElementById('status').innerText = "MIC NOTICE // Click 'Scan & Activate Microphone'"; }
+      } catch (e) {}
     }
 
-    function drawSciFiWaveform() {
-      requestAnimationFrame(drawSciFiWaveform);
+    function stopWave() {
+      if (micStream) { micStream.getTracks().forEach(t => t.stop()); micStream = null; }
+      analyser = null;
+    }
+
+    function drawWave() {
+      requestAnimationFrame(drawWave);
       const canvas = document.getElementById('waveCanvas'), ctx = canvas.getContext('2d');
       canvas.width = canvas.offsetWidth; canvas.height = canvas.offsetHeight;
       const w = canvas.width, h = canvas.height, midY = h / 2 + 4;
       ctx.clearRect(0, 0, w, h);
-
       let amp = 0;
       if (analyser) {
-        const timeData = new Uint8Array(analyser.fftSize);
-        analyser.getByteTimeDomainData(timeData);
-        let peak = 0;
-        for (let i = 0; i < timeData.length; i++) {
-          const v = Math.abs(timeData.at(i) - 128) / 128;
-          if (v > peak) peak = v;
-        }
+        const d = new Uint8Array(analyser.fftSize); analyser.getByteTimeDomainData(d);
+        let peak = 0; for (let i = 0; i < d.length; i++) { const v = Math.abs(d.at(i) - 128) / 128; if (v > peak) peak = v; }
         amp = Math.min(1, peak * 3.8);
       }
-      waveHistory.push(amp);
-      if (waveHistory.length > 160) waveHistory.shift();
-
-      ctx.strokeStyle = 'rgba(56, 189, 248, 0.14)';
-      ctx.lineWidth = 1;
-      for (let gx = 0; gx < w; gx += 35) {
-        ctx.beginPath(); ctx.moveTo(gx, 12); ctx.lineTo(gx, h - 6); ctx.stroke();
-      }
+      waveHistory.push(amp); if (waveHistory.length > 140) waveHistory.shift();
       const step = w / waveHistory.length;
       for (let i = 0; i < waveHistory.length; i++) {
-        const val = waveHistory.at(i);
-        const x = i * step;
-        const jitter = (val > 0.03) ? (0.65 + Math.sin(i * 1.7) * 0.35) : 0;
-        const spikeH = val * (h * 0.44) * jitter;
-
+        const val = waveHistory.at(i), x = i * step, spikeH = val * (h * 0.44) * (val > 0.03 ? (0.65 + Math.sin(i * 1.7) * 0.35) : 0);
         if (spikeH > 1) {
-          const grad = ctx.createLinearGradient(0, midY - spikeH, 0, midY + spikeH);
-          grad.addColorStop(0, 'rgba(139, 92, 246, 0.85)');
-          grad.addColorStop(0.25, '#0ea5e9');
-          grad.addColorStop(0.5, '#e0f2fe');
-          grad.addColorStop(0.75, '#0ea5e9');
-          grad.addColorStop(1, 'rgba(139, 92, 246, 0.85)');
-          ctx.strokeStyle = grad;
-          ctx.lineWidth = 1.6;
-          ctx.beginPath();
-          ctx.moveTo(x, midY - spikeH);
-          ctx.lineTo(x, midY + spikeH);
-          ctx.stroke();
+          const g = ctx.createLinearGradient(0, midY - spikeH, 0, midY + spikeH);
+          g.addColorStop(0, 'rgba(139,92,246,0.85)'); g.addColorStop(0.5, '#e0f2fe'); g.addColorStop(1, 'rgba(139,92,246,0.85)');
+          ctx.strokeStyle = g; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(x, midY - spikeH); ctx.lineTo(x, midY + spikeH); ctx.stroke();
         }
       }
-
-      ctx.shadowBlur = 10; ctx.shadowColor = '#38bdf8';
-      ctx.strokeStyle = '#f8fafc'; ctx.lineWidth = 1.4;
-      ctx.beginPath(); ctx.moveTo(0, midY); ctx.lineTo(w, midY); ctx.stroke();
-      ctx.shadowBlur = 0;
+      ctx.shadowBlur = 10; ctx.shadowColor = '#38bdf8'; ctx.strokeStyle = '#f8fafc'; ctx.lineWidth = 1.4;
+      ctx.beginPath(); ctx.moveTo(0, midY); ctx.lineTo(w, midY); ctx.stroke(); ctx.shadowBlur = 0;
     }
 
     async function toggleCamMode() {
-      const mode = document.getElementById('camMode').value;
-      const vid = document.getElementById('phoneVideo'), espImg = document.getElementById('espPreview');
+      const mode = document.getElementById('camMode').value, vid = document.getElementById('phoneVideo'), esp = document.getElementById('espPreview');
       document.getElementById('espBox').style.display = (mode === 'esp32') ? 'block' : 'none';
       if (mode === 'phone') {
-        vid.style.display = 'block'; espImg.style.display = 'none';
-        document.getElementById('hudTag').innerText = "OPTICAL FEED // SPEECH RECOGNITION";
-        if (!phoneStream) {
-          try {
-            phoneStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
-            vid.srcObject = phoneStream;
-          } catch (e) { document.getElementById('status').innerText = "CAMERA NOTICE // " + e.message; }
-        }
-      } else { vid.style.display = 'none'; espImg.style.display = 'block'; document.getElementById('hudTag').innerText = "ESP32 OPTICS // STANDBY"; }
+        vid.style.display = 'block'; esp.style.display = 'none';
+        if (!phoneStream) { try { phoneStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } }); vid.srcObject = phoneStream; } catch (e) {} }
+      } else { vid.style.display = 'none'; esp.style.display = 'block'; }
     }
 
     function captureImage() {
       return new Promise((resolve, reject) => {
-        const mode = document.getElementById('camMode').value;
-        const canvas = document.getElementById('captureCanvas');
-        canvas.width = 480; canvas.height = 360;
-        const ctx = canvas.getContext('2d');
+        const mode = document.getElementById('camMode').value, canvas = document.getElementById('captureCanvas');
+        canvas.width = 320; canvas.height = 240; const ctx = canvas.getContext('2d');
         if (mode === 'phone') {
-          ctx.drawImage(document.getElementById('phoneVideo'), 0, 0, 480, 360);
-          resolve(canvas.toDataURL('image/jpeg', 0.7));
+          const vid = document.getElementById('phoneVideo');
+          if (!vid.videoWidth) { resolve(null); return; }
+          ctx.drawImage(vid, 0, 0, 320, 240); resolve(canvas.toDataURL('image/jpeg', 0.6));
         } else {
-          const img = new Image();
-          img.crossOrigin = "Anonymous";
-          img.src = "http://" + document.getElementById('espIp').value.trim() + "/capture?t=" + Date.now();
-          img.onload = () => { document.getElementById('espPreview').src = img.src; ctx.drawImage(img, 0, 0, 480, 360); resolve(canvas.toDataURL('image/jpeg', 0.7)); };
+          const img = new Image(); img.crossOrigin = "Anonymous"; img.src = "http://" + document.getElementById('espIp').value.trim() + "/capture?t=" + Date.now();
+          img.onload = () => { document.getElementById('espPreview').src = img.src; ctx.drawImage(img, 0, 0, 320, 240); resolve(canvas.toDataURL('image/jpeg', 0.6)); };
           img.onerror = () => reject("Cannot reach ESP32 IP.");
         }
       });
@@ -237,88 +151,52 @@
     async function sendToAI(userText) {
       saveSettings();
       const apiKey = document.getElementById('apiKey').value.trim();
-      if (!apiKey) { document.getElementById('status').innerText = "ERROR // Enter Groq API key (gsk_...) in Settings."; return; }
-      const preset = document.getElementById('personaPreset').value;
-      const agentName = (preset !== 'custom') ? AGENTS[preset].name : "UNIT";
-      const sysPrompt = document.getElementById('sysPrompt').value;
-      document.getElementById('status').innerText = "INPUT: \"" + userText + "\" // Capturing...";
-
+      if (!apiKey || !apiKey.startsWith('gsk_')) { document.getElementById('status').innerText = "ERROR // Paste valid Groq key (starts with gsk_)"; return; }
+      const preset = document.getElementById('personaPreset').value, agentName = AGENTS[preset].name;
+      document.getElementById('status').innerText = agentName + " // Transmitting to Groq...";
       try {
         const imgUrl = await captureImage();
-        document.getElementById('status').innerText = agentName + " // Transmitting to Groq Vision...";
-
+        const contentArr = imgUrl ? [{ type: "text", text: userText }, { type: "image_url", image_url: { url: imgUrl } }] : userText;
         const res = await fetch("https://groq.com", {
           method: "POST",
-          headers: {
-            "Authorization": "Bearer " + apiKey,
-            "Content-Type": "application/json"
-          },
-          body: JSON.stringify({
-            model: "meta-llama/llama-4-scout-17b-16e-instruct",
-            messages: [
-              { role: "system", content: sysPrompt },
-              {
-                role: "user",
-                content: [
-                  { type: "text", text: userText },
-                  { type: "image_url", image_url: { url: imgUrl } }
-                ]
-              }
-            ],
-            max_tokens: 180
-          })
+          headers: { "Authorization": "Bearer " + apiKey, "Content-Type": "application/json" },
+          body: JSON.stringify({ model: "meta-llama/llama-4-scout-17b-16e-instruct", messages: [{ role: "system", content: document.getElementById('sysPrompt').value }, { role: "user", content: contentArr }], max_tokens: 180 })
         });
-
         const data = await res.json();
         if (!res.ok || data.error) throw new Error(data.error ? data.error.message : "HTTP " + res.status);
-
         const reply = data.choices.at(0).message.content;
         document.getElementById('replyAgentTag').innerText = agentName + " // TRANSMISSION";
         document.getElementById('replyText').innerText = reply;
         document.getElementById('status').innerText = "TRANSMISSION COMPLETE";
-
         window.speechSynthesis.cancel();
-        const utter = new SpeechSynthesisUtterance(reply);
-        utter.lang = 'en-US';
-        utter.pitch = (preset === 'aria') ? 1.08 : 0.90;
-        window.speechSynthesis.speak(utter);
-      } catch (err) {
-        document.getElementById('status').innerText = "AI ERROR // " + err.message;
-      }
+        const u = new SpeechSynthesisUtterance(reply); u.lang = 'en-US'; u.pitch = (preset === 'aria') ? 1.08 : 0.90; window.speechSynthesis.speak(u);
+      } catch (err) { document.getElementById('status').innerText = "GROQ ERROR // " + err.message; }
     }
 
-    async function startInteraction() {
-      await initLiveAudio();
+    function startInteraction() {
+      stopWave();
       const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
       if (!SpeechRec) { alert("Use Google Chrome."); return; }
-      const rec = new SpeechRec();
-      rec.lang = 'en-US'; rec.interimResults = false; rec.continuous = false;
-      let gotResult = false;
-      const timeout = setTimeout(() => { if (!gotResult) { rec.stop(); document.getElementById('status').innerText = "MIC TIMEOUT // Check default mic."; } }, 6000);
-
-      rec.onstart = () => { isTransmitting = true; document.getElementById('status').innerText = "LISTENING (6s) // Speak clearly now..."; };
-      rec.onresult = (event) => { gotResult = true; clearTimeout(timeout); isTransmitting = false; sendToAI(event.results.at(0).at(0).transcript); };
-      rec.onerror = (e) => { clearTimeout(timeout); isTransmitting = false; document.getElementById('status').innerText = "MIC ERROR // " + e.error; };
-      rec.onend = () => { isTransmitting = false; };
+      const rec = new SpeechRec(); rec.lang = 'en-US'; rec.interimResults = false;
+      rec.onstart = () => { document.getElementById('status').innerText = "LISTENING // Speak now..."; };
+      rec.onresult = (e) => { startWave(); sendToAI(e.results.at(0).at(0).transcript); };
+      rec.onerror = (e) => { startWave(); document.getElementById('status').innerText = "MIC ERROR // " + e.error; };
+      rec.onend = () => { startWave(); };
       rec.start();
     }
 
     document.getElementById('settingsBtn').onclick = () => { const p = document.getElementById('settingsPanel'); p.style.display = (p.style.display === 'none') ? 'block' : 'none'; };
-    document.getElementById('refreshAudioBtn').onclick = initLiveAudio;
-    document.getElementById('audioInSelect').onchange = initLiveAudio;
     document.getElementById('camMode').onchange = toggleCamMode;
     document.getElementById('personaPreset').onchange = applyPreset;
     document.getElementById('talkBtn').onclick = startInteraction;
-    document.getElementById('manualSendBtn').onclick = () => { const txt = document.getElementById('manualText').value.trim(); if (txt) { sendToAI(txt); document.getElementById('manualText').value = ''; } };
+    document.getElementById('manualSendBtn').onclick = () => { const t = document.getElementById('manualText').value.trim(); if (t) { sendToAI(t); document.getElementById('manualText').value = ''; } };
 
     window.onload = () => {
-      if (localStorage.getItem('or_key')) document.getElementById('apiKey').value = localStorage.getItem('or_key');
+      if (localStorage.getItem('groq_key')) document.getElementById('apiKey').value = localStorage.getItem('groq_key');
       if (localStorage.getItem('esp_ip')) document.getElementById('espIp').value = localStorage.getItem('esp_ip');
       const saved = localStorage.getItem('persona_preset') || 'kain';
-      document.getElementById('personaPreset').value = saved;
-      if (saved === 'custom' && localStorage.getItem('sys_prompt')) { document.getElementById('sysPrompt').value = localStorage.getItem('sys_prompt'); updateLabels("CUSTOM UNIT"); }
-      else { document.getElementById('sysPrompt').value = AGENTS[saved].prompt; updateLabels(AGENTS[saved].name); }
-      toggleCamMode(); initLiveAudio(); drawSciFiWaveform();
+      document.getElementById('personaPreset').value = saved; applyPreset();
+      toggleCamMode(); startWave(); drawWave();
     };
   </script>
 </body>
