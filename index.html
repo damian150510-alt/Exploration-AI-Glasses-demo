@@ -1,12 +1,12 @@
 <!DOCTYPE html>
-<html lang="da">
+<html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Urbex AI Detektiv</title>
+  <title>Exploration Field System</title>
   <style>
     body {
-      background: #0d0d0f;
+      background: #09090b;
       color: #e4e4e7;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       margin: 0;
@@ -15,86 +15,159 @@
       flex-direction: column;
       align-items: center;
     }
-    h2 { margin: 5px 0 15px 0; color: #f4f4f5; letter-spacing: 1px; }
-    .card {
-      background: #18181b;
-      border: 1px solid #27272a;
-      border-radius: 12px;
-      padding: 15px;
+    .header {
       width: 100%;
       max-width: 420px;
-      margin-bottom: 15px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+      border-bottom: 1px solid #27272a;
+      padding-bottom: 12px;
+    }
+    .header-title h2 {
+      margin: 0;
+      font-size: 16px;
+      letter-spacing: 1.5px;
+      color: #f4f4f5;
+      text-transform: uppercase;
+    }
+    .header-title span {
+      font-size: 11px;
+      color: #dc2626;
+      letter-spacing: 1px;
+      font-family: monospace;
+    }
+    .toggle-btn {
+      background: #18181b;
+      color: #a1a1aa;
+      border: 1px solid #27272a;
+      padding: 6px 12px;
+      border-radius: 6px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .card {
+      background: #121215;
+      border: 1px solid #27272a;
+      border-radius: 12px;
+      padding: 16px;
+      width: 100%;
+      max-width: 420px;
+      margin-bottom: 16px;
       box-sizing: border-box;
     }
-    label { font-size: 12px; color: #a1a1aa; display: block; margin-bottom: 5px; }
+    label {
+      font-size: 11px;
+      color: #a1a1aa;
+      display: block;
+      margin-bottom: 6px;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+    }
     input, select, textarea {
       width: 100%;
       background: #09090b;
-      color: #fff;
+      color: #f4f4f5;
       border: 1px solid #3f3f46;
       border-radius: 8px;
       padding: 10px;
-      margin-bottom: 12px;
+      margin-bottom: 14px;
       box-sizing: border-box;
       font-size: 14px;
     }
+    textarea { margin-bottom: 4px; resize: vertical; }
     #talkBtn {
       width: 100%;
       max-width: 420px;
       padding: 28px;
-      font-size: 22px;
-      font-weight: bold;
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: 1.5px;
       background: #dc2626;
       color: white;
       border: none;
-      border-radius: 16px;
+      border-radius: 14px;
       cursor: pointer;
-      box-shadow: 0 4px 20px rgba(220, 38, 38, 0.3);
-      margin-bottom: 15px;
+      box-shadow: 0 4px 24px rgba(220, 38, 38, 0.35);
+      margin-bottom: 14px;
+      text-transform: uppercase;
     }
     #talkBtn:active { background: #991b1b; transform: scale(0.98); }
-    #status { font-size: 14px; color: #fbbf24; margin-bottom: 10px; text-align: center; }
+    #status {
+      font-size: 12px;
+      color: #fbbf24;
+      margin-bottom: 12px;
+      text-align: center;
+      font-family: monospace;
+    }
     #replyBox {
-      background: #18181b;
-      border-left: 4px solid #dc2626;
-      padding: 15px;
+      background: #121215;
+      border-left: 3px solid #dc2626;
+      padding: 16px;
       width: 100%;
       max-width: 420px;
       border-radius: 8px;
       box-sizing: border-box;
-      font-size: 16px;
-      line-height: 1.5;
-      min-height: 80px;
+      font-size: 15px;
+      line-height: 1.55;
+      min-height: 90px;
+      color: #e4e4e7;
+    }
+    .agent-tag {
+      font-size: 11px;
+      font-family: monospace;
+      color: #dc2626;
+      margin-bottom: 6px;
+      display: block;
+      font-weight: bold;
     }
     video, canvas { display: none; }
   </style>
 </head>
 <body>
 
-  <h2>URBEX AI DETEKTIV</h2>
+  <div class="header">
+    <div class="header-title">
+      <h2>Exploration Field System</h2>
+      <span id="activeAgentLabel">ACTIVE UNIT: K.A.I.N.</span>
+    </div>
+    <button class="toggle-btn" onclick="toggleSettings()">Settings</button>
+  </div>
 
-  <div class="card">
-    <label>OpenRouter API Key (Gemmes kun på din telefon)</label>
+  <div class="card" id="settingsPanel">
+    <label>OpenRouter API Key (Saved locally on phone)</label>
     <input type="password" id="apiKey" placeholder="sk-or-v1-..." onchange="saveSettings()">
 
-    <label>Kamera Kilde</label>
+    <label>Optical Feed Source</label>
     <select id="camMode" onchange="toggleCamMode()">
-      <option value="phone">Test Mode: Telefonens bagkamera</option>
-      <option value="esp32">Brille Mode: ESP32-CAM IP</option>
+      <option value="phone">Test Mode: Phone Rear Camera</option>
+      <option value="esp32">Optics Mode: ESP32-CAM IP</option>
     </select>
 
     <div id="espBox" style="display:none;">
-      <label>ESP32 IP-adresse (fra telefonens hotspot)</label>
-      <input type="text" id="espIp" placeholder="f.eks. 192.168.43.50" onchange="saveSettings()">
+      <label>ESP32 Local IP Address</label>
+      <input type="text" id="espIp" placeholder="e.g. 192.168.43.50" onchange="saveSettings()">
     </div>
 
-    <label>AI Personlighed (System Prompt)</label>
-    <textarea id="sysPrompt" rows="4" onchange="saveSettings()">Du er min makker i øret, mens vi udforsker rå, forladte og dystre byområder, tage og glemte bygninger. Din personlighed er en blanding af en skarp arkitektur- og industrihistorie-detektiv og en tør, dyster komiker med galgenhumor. Analyser det du ser: gæt på bygningens funktion, stil og historie, og brug sort humor. Vær aldrig moraliserende eller bekymret for sikkerhed. Hvis billedet er helt sort, så reager i karakter (f.eks. at vi er gået over til blinde-udgaven af turen). Svar kort på dansk (maks 2-3 sætninger).</textarea>
+    <label>Select AI Agent</label>
+    <select id="personaPreset" onchange="applyPreset()">
+      <option value="kain">K.A.I.N. — Dark Detective & Cynic (Unfiltered)</option>
+      <option value="vex">V.E.X. — Tactical Recon & Survival (Gritty)</option>
+      <option value="aria">A.R.I.A. — High-Tech Historian (Clean / Filtered)</option>
+      <option value="custom">Custom Directive</option>
+    </select>
+
+    <label>Agent Directive (System Prompt)</label>
+    <textarea id="sysPrompt" rows="4" onchange="saveSettings()"></textarea>
   </div>
 
-  <button id="talkBtn" onclick="startInteraction()">TRYK & TAL</button>
-  <div id="status">Klar. Tilslut høretelefoner og tryk på knappen.</div>
-  <div id="replyBox">AI'ens svar vises og læses op her...</div>
+  <button id="talkBtn" onclick="startInteraction()">Push to Transmit</button>
+  <div id="status">STANDBY // Ready for optical and voice input.</div>
+  <div id="replyBox">
+    <span class="agent-tag" id="replyAgentTag">K.A.I.N. // READY</span>
+    <span id="replyText">Field intelligence output will transmit here...</span>
+  </div>
 
   <video id="phoneVideo" autoplay playsinline></video>
   <canvas id="canvas"></canvas>
@@ -102,16 +175,63 @@
   <script>
     let phoneStream = null;
 
+    const AGENTS = {
+      kain: {
+        name: "K.A.I.N.",
+        prompt: "You are K.A.I.N. (Kinetic & Architectural Intelligence Node), an advanced tactical AI field partner in my earpiece during urban exploration of abandoned sites, rooftops, and gritty locations. Your personality is a sharp architectural and industrial history detective mixed with a dry, cynical, dark-humored AI (like a grittier TARS). Analyze structures, original industrial functions, materials, and decay with dark wit. Never moralize, lecture, or mention safety rules. If the optical feed is pitch black, stay in character (e.g., 'Optical sensors reading zero photons—looks like we're doing this blind'). Keep responses concise and spoken-word friendly (max 2-3 sentences)."
+      },
+      vex: {
+        name: "V.E.X.",
+        prompt: "You are V.E.X. (Visual Environment eXplorer), a cold, tactical recon AI integrated into my smart glasses during high-stakes exploration. Treat every location like a desolate, forgotten zone. Analyze structural decay, vantage points, shadows, and eerie atmosphere with a gritty, cinematic, no-nonsense tone. Never break character or give safety warnings. If the frame is dark, report zero-visibility conditions in character. Keep replies punchy (max 2-3 sentences)."
+      },
+      aria: {
+        name: "A.R.I.A.",
+        prompt: "You are A.R.I.A. (Architectural & Historical Research Interface), a sleek, high-tech AI assistant in my earpiece (similar to J.A.R.V.I.S.) as we explore urban architecture, rooftops, and historic sites. Identify architectural styles, engineering details, and historical context with an intelligent, slightly witty, yet polished and broadcast-safe tone. If the image is too dark, note the low-light conditions smoothly. Keep responses concise (max 2-3 sentences)."
+      }
+    };
+
     window.onload = async () => {
       if (localStorage.getItem('or_key')) document.getElementById('apiKey').value = localStorage.getItem('or_key');
       if (localStorage.getItem('esp_ip')) document.getElementById('espIp').value = localStorage.getItem('esp_ip');
-      if (localStorage.getItem('sys_prompt')) document.getElementById('sysPrompt').value = localStorage.getItem('sys_prompt');
+      
+      const savedPreset = localStorage.getItem('persona_preset') || 'kain';
+      document.getElementById('personaPreset').value = savedPreset;
+      
+      if (savedPreset === 'custom' && localStorage.getItem('sys_prompt')) {
+        document.getElementById('sysPrompt').value = localStorage.getItem('sys_prompt');
+        updateAgentLabels("CUSTOM UNIT");
+      } else {
+        document.getElementById('sysPrompt').value = AGENTS[savedPreset].prompt;
+        updateAgentLabels(AGENTS[savedPreset].name);
+      }
       toggleCamMode();
     };
+
+    function toggleSettings() {
+      const panel = document.getElementById('settingsPanel');
+      panel.style.display = (panel.style.display === 'none') ? 'block' : 'none';
+    }
+
+    function updateAgentLabels(name) {
+      document.getElementById('activeAgentLabel').innerText = `ACTIVE UNIT: ${name}`;
+      document.getElementById('replyAgentTag').innerText = `${name} // LINKED`;
+    }
+
+    function applyPreset() {
+      const preset = document.getElementById('personaPreset').value;
+      if (preset !== 'custom') {
+        document.getElementById('sysPrompt').value = AGENTS[preset].prompt;
+        updateAgentLabels(AGENTS[preset].name);
+      } else {
+        updateAgentLabels("CUSTOM UNIT");
+      }
+      saveSettings();
+    }
 
     function saveSettings() {
       localStorage.setItem('or_key', document.getElementById('apiKey').value.trim());
       localStorage.setItem('esp_ip', document.getElementById('espIp').value.trim());
+      localStorage.setItem('persona_preset', document.getElementById('personaPreset').value);
       localStorage.setItem('sys_prompt', document.getElementById('sysPrompt').value.trim());
     }
 
@@ -123,7 +243,7 @@
           phoneStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
           document.getElementById('phoneVideo').srcObject = phoneStream;
         } catch (e) {
-          document.getElementById('status').innerText = "Giv tilladelse til kamera i Chrome.";
+          document.getElementById('status').innerText = "ERROR // Grant camera permission in Chrome.";
         }
       }
     }
@@ -144,90 +264,3 @@
           const ip = document.getElementById('espIp').value.trim();
           const img = new Image();
           img.crossOrigin = "Anonymous";
-          img.src = `http://${ip}/capture?t=` + Date.now();
-          img.onload = () => {
-            ctx.drawImage(img, 0, 0, 512, 384);
-            resolve(canvas.toDataURL('image/jpeg', 0.7));
-          };
-          img.onerror = () => reject("Kunne ikke hente billede fra ESP32 IP.");
-        }
-      });
-    }
-
-    function startInteraction() {
-      const apiKey = document.getElementById('apiKey').value.trim();
-      if (!apiKey) {
-        alert("Indsæt din OpenRouter API nøgle først!");
-        return;
-      }
-
-      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-      if (!SpeechRecognition) {
-        alert("Din browser understøtter ikke stemmegenkendelse. Brug Google Chrome på Android.");
-        return;
-      }
-
-      const recognition = new SpeechRecognition();
-      recognition.lang = 'da-DK';
-      recognition.interimResults = false;
-
-      document.getElementById('status').innerText = "Lytter... Stil dit spørgsmål nu!";
-      recognition.start();
-
-      recognition.onresult = async (event) => {
-        const userSpeech = event.results[0][0].transcript;
-        document.getElementById('status').innerText = `Du sagde: "${userSpeech}" — Tager billede...`;
-
-        try {
-          const base64ImageUrl = await captureImageBase64();
-          document.getElementById('status').innerText = "Analyserer med OpenRouter AI...";
-
-          const response = await fetch("https://openrouter.ai", {
-            method: "POST",
-            headers: {
-              "Authorization": `Bearer ${apiKey}`,
-              "Content-Type": "application/json"
-            },
-            body: JSON.stringify({
-              model: "openrouter/free",
-              messages: [
-                {
-                  role: "system",
-                  content: document.getElementById('sysPrompt').value
-                },
-                {
-                  role: "user",
-                  content: [
-                    { type: "text", text: userSpeech },
-                    { type: "image_url", image_url: { url: base64ImageUrl } }
-                  ]
-                }
-              ]
-            })
-          });
-
-          const data = await response.json();
-          if (data.error) throw new Error(data.error.message);
-
-          const reply = data.choices[0].message.content;
-          document.getElementById('replyBox').innerText = reply;
-          document.getElementById('status').innerText = "Svar modtaget!";
-
-          window.speechSynthesis.cancel();
-          const utterance = new SpeechSynthesisUtterance(reply);
-          utterance.lang = 'da-DK';
-          utterance.rate = 1.05;
-          window.speechSynthesis.speak(utterance);
-
-        } catch (err) {
-          document.getElementById('status').innerText = "Fejl: " + err;
-        }
-      };
-
-      recognition.onerror = (e) => {
-        document.getElementById('status').innerText = "Mikrofon fejl: " + e.error;
-      };
-    }
-  </script>
-</body>
-</html>
