@@ -219,49 +219,25 @@
       return new Promise((resolve, reject) => {
         const mode = document.getElementById('camMode').value;
         const canvas = document.getElementById('captureCanvas');
-        canvas.width = 320; canvas.height = 240;
+        canvas.width = 480; canvas.height = 360;
         const ctx = canvas.getContext('2d');
         if (mode === 'phone') {
-          ctx.drawImage(document.getElementById('phoneVideo'), 0, 0, 320, 240);
-          resolve(canvas.toDataURL('image/jpeg', 0.55));
+          ctx.drawImage(document.getElementById('phoneVideo'), 0, 0, 480, 360);
+          resolve(canvas.toDataURL('image/jpeg', 0.7));
         } else {
           const img = new Image();
           img.crossOrigin = "Anonymous";
           img.src = "http://" + document.getElementById('espIp').value.trim() + "/capture?t=" + Date.now();
-          img.onload = () => { document.getElementById('espPreview').src = img.src; ctx.drawImage(img, 0, 0, 320, 240); resolve(canvas.toDataURL('image/jpeg', 0.55)); };
+          img.onload = () => { document.getElementById('espPreview').src = img.src; ctx.drawImage(img, 0, 0, 480, 360); resolve(canvas.toDataURL('image/jpeg', 0.7)); };
           img.onerror = () => reject("Cannot reach ESP32 IP.");
         }
       });
     }
 
-    async function callOpenRouter(apiKey, modelId, sysPrompt, userText, imgUrl) {
-      const userContent = imgUrl
-        ? [{ type: "text", text: userText }, { type: "image_url", image_url: { url: imgUrl } }]
-        : userText;
-
-      const res = await fetch("https://openrouter.ai", {
-        method: "POST",
-        headers: {
-          "Authorization": "Bearer " + apiKey,
-          "Content-Type": "application/json"
-        },
-        body: JSON.stringify({
-          model: modelId,
-          messages: [
-            { role: "system", content: sysPrompt },
-            { role: "user", content: userContent }
-          ]
-        })
-      });
-      const data = await res.json();
-      if (!res.ok || data.error) throw new Error(data.error ? data.error.message : "HTTP " + res.status);
-      return data.choices.at(0).message.content;
-    }
-
     async function sendToAI(userText) {
       saveSettings();
       const apiKey = document.getElementById('apiKey').value.trim();
-      if (!apiKey) { document.getElementById('status').innerText = "ERROR // Enter API key in Settings."; return; }
+      if (!apiKey) { document.getElementById('status').innerText = "ERROR // Enter Groq API key (gsk_...) in Settings."; return; }
       const preset = document.getElementById('personaPreset').value;
       const agentName = (preset !== 'custom') ? AGENTS[preset].name : "UNIT";
       const sysPrompt = document.getElementById('sysPrompt').value;
@@ -269,22 +245,34 @@
 
       try {
         const imgUrl = await captureImage();
-        let reply = null;
-        const visionModels = ["nvidia/nemotron-nano-12b-v2-vl:free", "qwen/qwen2.5-vl-32b-instruct:free", "google/gemma-3-27b-it:free"];
+        document.getElementById('status').innerText = agentName + " // Transmitting to Groq Vision...";
 
-        for (const m of visionModels) {
-          try {
-            document.getElementById('status').innerText = agentName + " // Linking (" + m.split('/').at(1) + ")...";
-            reply = await callOpenRouter(apiKey, m, sysPrompt, userText, imgUrl);
-            if (reply) break;
-          } catch (e) { console.warn(m, e.message); }
-        }
+        const res = await fetch("https://groq.com", {
+          method: "POST",
+          headers: {
+            "Authorization": "Bearer " + apiKey,
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({
+            model: "meta-llama/llama-4-scout-17b-16e-instruct",
+            messages: [
+              { role: "system", content: sysPrompt },
+              {
+                role: "user",
+                content: [
+                  { type: "text", text: userText },
+                  { type: "image_url", image_url: { url: imgUrl } }
+                ]
+              }
+            ],
+            max_tokens: 180
+          })
+        });
 
-        if (!reply) {
-          document.getElementById('status').innerText = agentName + " // Switching to audio-only backup...";
-          reply = await callOpenRouter(apiKey, "openrouter/free", sysPrompt, userText, null);
-        }
+        const data = await res.json();
+        if (!res.ok || data.error) throw new Error(data.error ? data.error.message : "HTTP " + res.status);
 
+        const reply = data.choices.at(0).message.content;
         document.getElementById('replyAgentTag').innerText = agentName + " // TRANSMISSION";
         document.getElementById('replyText').innerText = reply;
         document.getElementById('status').innerText = "TRANSMISSION COMPLETE";
@@ -295,7 +283,7 @@
         utter.pitch = (preset === 'aria') ? 1.08 : 0.90;
         window.speechSynthesis.speak(utter);
       } catch (err) {
-        document.getElementById('status').innerText = "AI ERROR // " + err.message + " (Check OpenRouter Privacy settings)";
+        document.getElementById('status').innerText = "AI ERROR // " + err.message;
       }
     }
 
