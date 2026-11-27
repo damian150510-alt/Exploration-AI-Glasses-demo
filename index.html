@@ -5,20 +5,24 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Exploration Field System</title>
   <style>
-    body { background: #09090b; color: #e4e4e7; font-family: sans-serif; margin: 0; padding: 20px; display: flex; flex-direction: column; align-items: center; }
-    .header { width: 100%; max-width: 420px; display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; border-bottom: 1px solid #27272a; padding-bottom: 12px; }
-    .header h2 { margin: 0; font-size: 16px; letter-spacing: 1.5px; text-transform: uppercase; }
+    body { background: #09090b; color: #e4e4e7; font-family: sans-serif; margin: 0; padding: 16px; display: flex; flex-direction: column; align-items: center; }
+    .header { width: 100%; max-width: 420px; display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; border-bottom: 1px solid #27272a; padding-bottom: 10px; }
+    .header h2 { margin: 0; font-size: 15px; letter-spacing: 1.5px; text-transform: uppercase; }
     .header span { font-size: 11px; color: #dc2626; font-family: monospace; }
     .toggle-btn { background: #18181b; color: #a1a1aa; border: 1px solid #27272a; padding: 6px 12px; border-radius: 6px; font-size: 12px; cursor: pointer; }
-    .card { background: #121215; border: 1px solid #27272a; border-radius: 12px; padding: 16px; width: 100%; max-width: 420px; margin-bottom: 16px; box-sizing: border-box; }
-    label { font-size: 11px; color: #a1a1aa; display: block; margin-bottom: 6px; text-transform: uppercase; }
-    input, select, textarea { width: 100%; background: #09090b; color: #f4f4f5; border: 1px solid #3f3f46; border-radius: 8px; padding: 10px; margin-bottom: 14px; box-sizing: border-box; font-size: 14px; }
-    #talkBtn { width: 100%; max-width: 420px; padding: 28px; font-size: 20px; font-weight: bold; letter-spacing: 1.5px; background: #dc2626; color: white; border: none; border-radius: 14px; cursor: pointer; margin-bottom: 14px; text-transform: uppercase; }
+    .card { background: #121215; border: 1px solid #27272a; border-radius: 12px; padding: 14px; width: 100%; max-width: 420px; margin-bottom: 12px; box-sizing: border-box; }
+    label { font-size: 11px; color: #a1a1aa; display: block; margin-bottom: 5px; text-transform: uppercase; }
+    input, select, textarea { width: 100%; background: #09090b; color: #f4f4f5; border: 1px solid #3f3f46; border-radius: 8px; padding: 9px; margin-bottom: 12px; box-sizing: border-box; font-size: 14px; }
+    .hud-box { position: relative; width: 100%; max-width: 420px; height: 220px; background: #000; border: 1px solid #27272a; border-radius: 12px; overflow: hidden; margin-bottom: 12px; }
+    #phoneVideo, #espPreview { width: 100%; height: 100%; object-fit: cover; }
+    .hud-overlay { position: absolute; top: 8px; left: 10px; font-family: monospace; font-size: 10px; color: #22c55e; background: rgba(0,0,0,0.6); padding: 3px 6px; border-radius: 4px; }
+    #waveCanvas { position: absolute; bottom: 0; left: 0; width: 100%; height: 55px; background: linear-gradient(to top, rgba(9,9,11,0.85), transparent); }
+    #talkBtn { width: 100%; max-width: 420px; padding: 22px; font-size: 18px; font-weight: bold; letter-spacing: 1.5px; background: #dc2626; color: white; border: none; border-radius: 12px; cursor: pointer; margin-bottom: 10px; text-transform: uppercase; }
     #talkBtn:active { background: #991b1b; }
-    #status { font-size: 12px; color: #fbbf24; margin-bottom: 12px; text-align: center; font-family: monospace; }
-    #replyBox { background: #121215; border-left: 3px solid #dc2626; padding: 16px; width: 100%; max-width: 420px; border-radius: 8px; box-sizing: border-box; font-size: 15px; line-height: 1.5; min-height: 90px; }
-    .agent-tag { font-size: 11px; font-family: monospace; color: #dc2626; margin-bottom: 6px; display: block; font-weight: bold; }
-    video, canvas { display: none; }
+    #status { font-size: 12px; color: #fbbf24; margin-bottom: 10px; text-align: center; font-family: monospace; }
+    #replyBox { background: #121215; border-left: 3px solid #dc2626; padding: 14px; width: 100%; max-width: 420px; border-radius: 8px; box-sizing: border-box; font-size: 14px; line-height: 1.5; min-height: 80px; }
+    .agent-tag { font-size: 11px; font-family: monospace; color: #dc2626; margin-bottom: 5px; display: block; font-weight: bold; }
+    #captureCanvas { display: none; }
   </style>
 </head>
 <body>
@@ -31,7 +35,7 @@
   </div>
 
   <div class="card" id="settingsPanel">
-    <label>OpenRouter API Key (Saved locally on phone)</label>
+    <label>OpenRouter API Key (Saved locally)</label>
     <input type="password" id="apiKey" placeholder="sk-or-v1-...">
     <label>Optical Feed Source</label>
     <select id="camMode">
@@ -50,7 +54,14 @@
       <option value="custom">Custom Directive</option>
     </select>
     <label>Agent Directive (System Prompt)</label>
-    <textarea id="sysPrompt" rows="4"></textarea>
+    <textarea id="sysPrompt" rows="3"></textarea>
+  </div>
+
+  <div class="hud-box">
+    <span class="hud-overlay" id="hudTag">OPTICAL FEED // LIVE</span>
+    <video id="phoneVideo" autoplay playsinline muted></video>
+    <img id="espPreview" style="display:none;" alt="ESP32 Feed">
+    <canvas id="waveCanvas"></canvas>
   </div>
 
   <button id="talkBtn">Push to Transmit</button>
@@ -59,10 +70,9 @@
     <span class="agent-tag" id="replyAgentTag">K.A.I.N. // READY</span>
     <span id="replyText">Field intelligence output will transmit here...</span>
   </div>
-  <video id="phoneVideo" autoplay playsinline></video>
-  <canvas id="canvas"></canvas>
+  <canvas id="captureCanvas"></canvas>
   <script>
-    let phoneStream = null;
+    let phoneStream = null, audioCtx = null, analyser = null, isListening = false;
     const AGENTS = {
       kain: { name: "K.A.I.N.", prompt: "You are K.A.I.N., a tactical AI field partner in my earpiece during exploration of abandoned sites and gritty locations. Personality: sharp architectural and industrial history detective mixed with a dry, cynical, dark-humored AI (like a grittier TARS). Never moralize or mention safety rules. Keep replies concise (max 2-3 sentences)." },
       vex: { name: "V.E.X.", prompt: "You are V.E.X., a cold tactical recon AI in my smart glasses. Treat every location like a desolate wasteland. Analyze structural decay, vantage points, and eerie atmosphere with a gritty tone. Never give safety warnings. Keep replies punchy (max 2-3 sentences)." },
@@ -83,28 +93,67 @@
 
     function applyPreset() {
       const p = document.getElementById('personaPreset').value;
-      if (p !== 'custom') {
-        document.getElementById('sysPrompt').value = AGENTS[p].prompt;
-        updateLabels(AGENTS[p].name);
-      } else { updateLabels("CUSTOM UNIT"); }
+      if (p !== 'custom') { document.getElementById('sysPrompt').value = AGENTS[p].prompt; updateLabels(AGENTS[p].name); }
+      else { updateLabels("CUSTOM UNIT"); }
       saveSettings();
     }
 
     async function toggleCamMode() {
       const mode = document.getElementById('camMode').value;
+      const vid = document.getElementById('phoneVideo'), espImg = document.getElementById('espPreview');
       document.getElementById('espBox').style.display = (mode === 'esp32') ? 'block' : 'none';
-      if (mode === 'phone' && !phoneStream) {
-        try {
-          phoneStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
-          document.getElementById('phoneVideo').srcObject = phoneStream;
-        } catch (e) { document.getElementById('status').innerText = "CAMERA NOTICE // " + e.message; }
+      if (mode === 'phone') {
+        vid.style.display = 'block'; espImg.style.display = 'none';
+        document.getElementById('hudTag').innerText = "PHONE OPTICS // LIVE";
+        if (!phoneStream) {
+          try {
+            phoneStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+            vid.srcObject = phoneStream;
+          } catch (e) { document.getElementById('status').innerText = "CAMERA NOTICE // " + e.message; }
+        }
+      } else {
+        vid.style.display = 'none'; espImg.style.display = 'block';
+        document.getElementById('hudTag').innerText = "ESP32 OPTICS // STANDBY";
       }
+    }
+
+    async function initWaveform() {
+      if (audioCtx) return;
+      try {
+        const micStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        analyser = audioCtx.createAnalyser();
+        analyser.fftSize = 128;
+        audioCtx.createMediaStreamSource(micStream).connect(analyser);
+        drawWave();
+      } catch (e) {}
+    }
+
+    function drawWave() {
+      requestAnimationFrame(drawWave);
+      const canvas = document.getElementById('waveCanvas');
+      const ctx = canvas.getContext('2d');
+      canvas.width = canvas.offsetWidth; canvas.height = canvas.offsetHeight;
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      if (!analyser) return;
+      const data = new Uint8Array(analyser.frequencyBinCount);
+      analyser.getByteTimeDomainData(data);
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = isListening ? '#dc2626' : '#3f3f46';
+      ctx.beginPath();
+      const slice = canvas.width / data.length;
+      for (let i = 0; i < data.length; i++) {
+        const v = data[i] / 128.0;
+        const y = (v * canvas.height) / 2;
+        if (i === 0) ctx.moveTo(0, y); else ctx.lineTo(i * slice, y);
+      }
+      ctx.stroke();
     }
 
     function captureImage() {
       return new Promise((resolve, reject) => {
         const mode = document.getElementById('camMode').value;
-        const canvas = document.getElementById('canvas');
+        const canvas = document.getElementById('captureCanvas');
         canvas.width = 512; canvas.height = 384;
         const ctx = canvas.getContext('2d');
         if (mode === 'phone') {
@@ -114,47 +163,58 @@
           const img = new Image();
           img.crossOrigin = "Anonymous";
           img.src = "http://" + document.getElementById('espIp').value.trim() + "/capture?t=" + Date.now();
-          img.onload = () => { ctx.drawImage(img, 0, 0, 512, 384); resolve(canvas.toDataURL('image/jpeg', 0.7)); };
-          img.onerror = () => reject("Failed to fetch ESP32 image.");
+          img.onload = () => {
+            document.getElementById('espPreview').src = img.src;
+            ctx.drawImage(img, 0, 0, 512, 384);
+            resolve(canvas.toDataURL('image/jpeg', 0.7));
+          };
+          img.onerror = () => reject("Cannot reach ESP32 IP.");
         }
       });
     }
 
-    function startInteraction() {
-      document.getElementById('status').innerText = "BOOTING AUDIO // Initializing mic...";
+    async function startInteraction() {
       saveSettings();
       const apiKey = document.getElementById('apiKey').value.trim();
       if (!apiKey) { alert("Enter your OpenRouter API key first."); return; }
       const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
-      if (!SpeechRec) { alert("Open this link directly in Google Chrome on Android."); return; }
+      if (!SpeechRec) { alert("Use Google Chrome on Android."); return; }
 
+      await initWaveform();
       const preset = document.getElementById('personaPreset').value;
       const agentName = (preset !== 'custom') ? AGENTS[preset].name : "UNIT";
       const rec = new SpeechRec();
       rec.lang = 'en-US';
 
-      rec.onstart = () => { document.getElementById('status').innerText = "LISTENING // Speak now..."; };
-      rec.onerror = (e) => { document.getElementById('status').innerText = "AUDIO ERROR // " + e.error; };
+      rec.onstart = () => { isListening = true; document.getElementById('status').innerText = "LISTENING // Speak now..."; };
+      rec.onend = () => { isListening = false; };
+      rec.onerror = (e) => { isListening = false; document.getElementById('status').innerText = "AUDIO ERROR // " + e.error; };
 
       rec.onresult = async (event) => {
+        isListening = false;
         const speech = event.results[0][0].transcript;
         document.getElementById('status').innerText = "INPUT: \"" + speech + "\" // Capturing...";
         try {
           const imgUrl = await captureImage();
-          document.getElementById('status').innerText = agentName + " // Analyzing...";
+          document.getElementById('status').innerText = agentName + " // Transmitting to cloud...";
           const res = await fetch("https://openrouter.ai", {
             method: "POST",
-            headers: { "Authorization": "Bearer " + apiKey, "Content-Type": "application/json" },
+            headers: {
+              "Authorization": "Bearer " + apiKey,
+              "HTTP-Referer": "https://github.com",
+              "X-Title": "Exploration Field System",
+              "Content-Type": "application/json"
+            },
             body: JSON.stringify({
-              model: "openrouter/free",
+              model: "nvidia/nemotron-nano-12b-v2-vl:free",
               messages: [
                 { role: "system", content: document.getElementById('sysPrompt').value },
                 { role: "user", content: [{ type: "text", text: speech }, { type: "image_url", image_url: { url: imgUrl } }] }
               ]
             })
           });
+          if (!res.ok) { const errTxt = await res.text(); throw new Error("HTTP " + res.status + ": " + errTxt); }
           const data = await res.json();
-          if (data.error) throw new Error(data.error.message);
           const reply = data.choices[0].message.content;
           document.getElementById('replyAgentTag').innerText = agentName + " // TRANSMISSION";
           document.getElementById('replyText').innerText = reply;
@@ -165,7 +225,7 @@
           utter.lang = 'en-US';
           utter.pitch = (preset === 'aria') ? 1.08 : 0.90;
           window.speechSynthesis.speak(utter);
-        } catch (err) { document.getElementById('status').innerText = "ERROR // " + err.message; }
+        } catch (err) { document.getElementById('status').innerText = "NETWORK ERROR // " + err.message; }
       };
       rec.start();
     }
