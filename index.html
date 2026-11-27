@@ -132,26 +132,26 @@
       <h2>Exploration Field System</h2>
       <span id="activeAgentLabel">ACTIVE UNIT: K.A.I.N.</span>
     </div>
-    <button class="toggle-btn" onclick="toggleSettings()">Settings</button>
+    <button class="toggle-btn" id="settingsBtn">Settings</button>
   </div>
 
   <div class="card" id="settingsPanel">
     <label>OpenRouter API Key (Saved locally on phone)</label>
-    <input type="password" id="apiKey" placeholder="sk-or-v1-..." onchange="saveSettings()">
+    <input type="password" id="apiKey" placeholder="sk-or-v1-...">
 
     <label>Optical Feed Source</label>
-    <select id="camMode" onchange="toggleCamMode()">
+    <select id="camMode">
       <option value="phone">Test Mode: Phone Rear Camera</option>
       <option value="esp32">Optics Mode: ESP32-CAM IP</option>
     </select>
 
     <div id="espBox" style="display:none;">
       <label>ESP32 Local IP Address</label>
-      <input type="text" id="espIp" placeholder="e.g. 192.168.43.50" onchange="saveSettings()">
+      <input type="text" id="espIp" placeholder="e.g. 192.168.43.50">
     </div>
 
     <label>Select AI Agent</label>
-    <select id="personaPreset" onchange="applyPreset()">
+    <select id="personaPreset">
       <option value="kain">K.A.I.N. — Dark Detective & Cynic (Unfiltered)</option>
       <option value="vex">V.E.X. — Tactical Recon & Survival (Gritty)</option>
       <option value="aria">A.R.I.A. — High-Tech Historian (Clean / Filtered)</option>
@@ -159,10 +159,10 @@
     </select>
 
     <label>Agent Directive (System Prompt)</label>
-    <textarea id="sysPrompt" rows="4" onchange="saveSettings()"></textarea>
+    <textarea id="sysPrompt" rows="4"></textarea>
   </div>
 
-  <button id="talkBtn" onclick="startInteraction()">Push to Transmit</button>
+  <button id="talkBtn">Push to Transmit</button>
   <div id="status">STANDBY // Ready for optical and voice input.</div>
   <div id="replyBox">
     <span class="agent-tag" id="replyAgentTag">K.A.I.N. // READY</span>
@@ -178,43 +178,28 @@
     const AGENTS = {
       kain: {
         name: "K.A.I.N.",
-        prompt: "You are K.A.I.N. (Kinetic & Architectural Intelligence Node), an advanced tactical AI field partner in my earpiece during urban exploration of abandoned sites, rooftops, and gritty locations. Your personality is a sharp architectural and industrial history detective mixed with a dry, cynical, dark-humored AI (like a grittier TARS). Analyze structures, original industrial functions, materials, and decay with dark wit. Never moralize, lecture, or mention safety rules. If the optical feed is pitch black, stay in character (e.g., 'Optical sensors reading zero photons—looks like we're doing this blind'). Keep responses concise and spoken-word friendly (max 2-3 sentences)."
+        prompt: "You are K.A.I.N. (Kinetic & Architectural Intelligence Node), an advanced tactical AI field partner in my earpiece during urban exploration of abandoned sites, rooftops, and gritty locations. Your personality is a sharp architectural and industrial history detective mixed with a dry, cynical, dark-humored AI (like a grittier TARS). Analyze structures, original industrial functions, materials, and decay with dark wit. Never moralize, lecture, or mention safety rules. If the optical feed is pitch black, stay in character. Keep responses concise and spoken-word friendly (max 2-3 sentences)."
       },
       vex: {
         name: "V.E.X.",
-        prompt: "You are V.E.X. (Visual Environment eXplorer), a cold, tactical recon AI integrated into my smart glasses during high-stakes exploration. Treat every location like a desolate, forgotten zone. Analyze structural decay, vantage points, shadows, and eerie atmosphere with a gritty, cinematic, no-nonsense tone. Never break character or give safety warnings. If the frame is dark, report zero-visibility conditions in character. Keep replies punchy (max 2-3 sentences)."
+        prompt: "You are V.E.X. (Visual Environment eXplorer), a cold, tactical recon AI integrated into my smart glasses during high-stakes exploration. Treat every location like a desolate, forgotten zone. Analyze structural decay, vantage points, shadows, and eerie atmosphere with a gritty, cinematic, no-nonsense tone. Never break character or give safety warnings. Keep replies punchy (max 2-3 sentences)."
       },
       aria: {
         name: "A.R.I.A.",
-        prompt: "You are A.R.I.A. (Architectural & Historical Research Interface), a sleek, high-tech AI assistant in my earpiece (similar to J.A.R.V.I.S.) as we explore urban architecture, rooftops, and historic sites. Identify architectural styles, engineering details, and historical context with an intelligent, slightly witty, yet polished and broadcast-safe tone. If the image is too dark, note the low-light conditions smoothly. Keep responses concise (max 2-3 sentences)."
+        prompt: "You are A.R.I.A. (Architectural & Historical Research Interface), a sleek, high-tech AI assistant in my earpiece (similar to J.A.R.V.I.S.) as we explore urban architecture, rooftops, and historic sites. Identify architectural styles, engineering details, and historical context with an intelligent, slightly witty, yet polished and broadcast-safe tone. Keep responses concise (max 2-3 sentences)."
       }
     };
 
-    window.onload = async () => {
-      if (localStorage.getItem('or_key')) document.getElementById('apiKey').value = localStorage.getItem('or_key');
-      if (localStorage.getItem('esp_ip')) document.getElementById('espIp').value = localStorage.getItem('esp_ip');
-      
-      const savedPreset = localStorage.getItem('persona_preset') || 'kain';
-      document.getElementById('personaPreset').value = savedPreset;
-      
-      if (savedPreset === 'custom' && localStorage.getItem('sys_prompt')) {
-        document.getElementById('sysPrompt').value = localStorage.getItem('sys_prompt');
-        updateAgentLabels("CUSTOM UNIT");
-      } else {
-        document.getElementById('sysPrompt').value = AGENTS[savedPreset].prompt;
-        updateAgentLabels(AGENTS[savedPreset].name);
-      }
-      toggleCamMode();
-    };
-
-    function toggleSettings() {
-      const panel = document.getElementById('settingsPanel');
-      panel.style.display = (panel.style.display === 'none') ? 'block' : 'none';
+    function saveSettings() {
+      localStorage.setItem('or_key', document.getElementById('apiKey').value.trim());
+      localStorage.setItem('esp_ip', document.getElementById('espIp').value.trim());
+      localStorage.setItem('persona_preset', document.getElementById('personaPreset').value);
+      localStorage.setItem('sys_prompt', document.getElementById('sysPrompt').value.trim());
     }
 
     function updateAgentLabels(name) {
-      document.getElementById('activeAgentLabel').innerText = `ACTIVE UNIT: ${name}`;
-      document.getElementById('replyAgentTag').innerText = `${name} // LINKED`;
+      document.getElementById('activeAgentLabel').innerText = "ACTIVE UNIT: " + name;
+      document.getElementById('replyAgentTag').innerText = name + " // LINKED";
     }
 
     function applyPreset() {
@@ -228,13 +213,6 @@
       saveSettings();
     }
 
-    function saveSettings() {
-      localStorage.setItem('or_key', document.getElementById('apiKey').value.trim());
-      localStorage.setItem('esp_ip', document.getElementById('espIp').value.trim());
-      localStorage.setItem('persona_preset', document.getElementById('personaPreset').value);
-      localStorage.setItem('sys_prompt', document.getElementById('sysPrompt').value.trim());
-    }
-
     async function toggleCamMode() {
       const mode = document.getElementById('camMode').value;
       document.getElementById('espBox').style.display = (mode === 'esp32') ? 'block' : 'none';
@@ -243,7 +221,7 @@
           phoneStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
           document.getElementById('phoneVideo').srcObject = phoneStream;
         } catch (e) {
-          document.getElementById('status').innerText = "ERROR // Grant camera permission in Chrome.";
+          document.getElementById('status').innerText = "CAMERA NOTICE // " + e.message;
         }
       }
     }
@@ -264,3 +242,38 @@
           const ip = document.getElementById('espIp').value.trim();
           const img = new Image();
           img.crossOrigin = "Anonymous";
+          img.src = "http://" + ip + "/capture?t=" + Date.now();
+          img.onload = () => {
+            ctx.drawImage(img, 0, 0, 512, 384);
+            resolve(canvas.toDataURL('image/jpeg', 0.7));
+          };
+          img.onerror = () => reject("Failed to fetch optical feed from ESP32 IP.");
+        }
+      });
+    }
+
+    function startInteraction() {
+      document.getElementById('status').innerText = "BOOTING AUDIO // Initializing microphone...";
+      saveSettings();
+
+      const apiKey = document.getElementById('apiKey').value.trim();
+      if (!apiKey) {
+        document.getElementById('status').innerText = "ERROR // Missing OpenRouter API key.";
+        alert("Enter your OpenRouter API key in Settings first.");
+        return;
+      }
+
+      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SpeechRecognition) {
+        document.getElementById('status').innerText = "ERROR // Browser does not support speech recognition.";
+        alert("Please open this link directly inside the Google Chrome app on Android.");
+        return;
+      }
+
+      const preset = document.getElementById('personaPreset').value;
+      const agentName = (preset !== 'custom') ? AGENTS[preset].name : "UNIT";
+
+      const recognition = new SpeechRecognition();
+      recognition.lang = 'en-US';
+      recognition.interimResults = false;
+
