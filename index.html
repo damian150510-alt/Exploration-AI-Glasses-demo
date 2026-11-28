@@ -225,26 +225,30 @@
       var preset = document.getElementById('personaPreset').value;
       var agentName = (preset !== 'custom') ? AGENTS[preset].name : "UNIT";
       document.getElementById('status').innerText = agentName + " // Sending via Google Bridge...";
+      try {
+        var imgUrl = await captureImage();
+        var contentArr = imgUrl ? [{ type: "text", text: userText }, { type: "image_url", image_url: { url: imgUrl } }] : userText;
+        var xhr = new XMLHttpRequest();
+        xhr.open("POST", bridgeUrl, true);
 
-              xhr.onload = function() {
+        xhr.onload = function() {
           try {
             var data = JSON.parse(xhr.responseText);
+            if (data.error) { document.getElementById('status').innerText = "GROQ ERROR // " + data.error.message; return; }
+            var reply = data.choices[0].message.content;
+            document.getElementById('replyAgentTag').innerText = agentName + " // TRANSMISSION";
+            document.getElementById('replyText').innerText = reply;
+            document.getElementById('status').innerText = "TRANSMISSION COMPLETE";
+            window.speechSynthesis.cancel();
+            var u = new SpeechSynthesisUtterance(reply);
+            u.lang = 'en-US';
+            u.pitch = (preset === 'aria') ? 1.08 : 0.90;
+            window.speechSynthesis.speak(u);
           } catch (e) {
             document.getElementById('status').innerText = "RAW GOOGLE REPLY // " + xhr.responseText.substring(0, 120);
-            return;
           }
-if (data.error) { document.getElementById('status').innerText = "GROQ ERROR // " + data.error.message; return; }
-
-          var reply = data.choices[0].message.content;
-          document.getElementById('replyAgentTag').innerText = agentName + " // TRANSMISSION";
-          document.getElementById('replyText').innerText = reply;
-          document.getElementById('status').innerText = "TRANSMISSION COMPLETE";
-          window.speechSynthesis.cancel();
-          var u = new SpeechSynthesisUtterance(reply);
-          u.lang = 'en-US';
-          u.pitch = (preset === 'aria') ? 1.08 : 0.90;
-          window.speechSynthesis.speak(u);
         };
+
         xhr.onerror = function() {
           document.getElementById('status').innerText = "NETWORK ERROR // Check Bridge URL";
         };
