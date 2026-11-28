@@ -225,16 +225,19 @@
       var preset = document.getElementById('personaPreset').value;
       var agentName = (preset !== 'custom') ? AGENTS[preset].name : "UNIT";
       document.getElementById('status').innerText = agentName + " // Sending via Google Bridge...";
+
       try {
         var imgUrl = await captureImage();
         var contentArr = imgUrl ? [{ type: "text", text: userText }, { type: "image_url", image_url: { url: imgUrl } }] : userText;
         var xhr = new XMLHttpRequest();
         xhr.open("POST", bridgeUrl, true);
-
         xhr.onload = function() {
           try {
             var data = JSON.parse(xhr.responseText);
-            if (data.error) { document.getElementById('status').innerText = "GROQ ERROR // " + data.error.message; return; }
+            if (data.error) {
+              document.getElementById('status').innerText = "GROQ ERROR // " + data.error.message;
+              return;
+            }
             var reply = data.choices[0].message.content;
             document.getElementById('replyAgentTag').innerText = agentName + " // TRANSMISSION";
             document.getElementById('replyText').innerText = reply;
@@ -248,7 +251,6 @@
             document.getElementById('status').innerText = "RAW GOOGLE REPLY // " + xhr.responseText.substring(0, 120);
           }
         };
-
         xhr.onerror = function() {
           document.getElementById('status').innerText = "NETWORK ERROR // Check Bridge URL";
         };
@@ -264,19 +266,58 @@
       }
     }
 
+
+    var activeRec = null, isRecRunning = false;
     function startInteraction() {
+      var btn = document.getElementById('talkBtn');
+      if (isRecRunning && activeRec) {
+        activeRec.stop();
+        return;
+      }
       if (micStream) { micStream.getTracks().forEach(function(t) { t.stop(); }); micStream = null; analyser = null; }
       var SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
       if (!SpeechRec) { alert("Use Google Chrome."); return; }
-      var rec = new SpeechRec();
-      rec.lang = 'en-US';
-      rec.interimResults = false;
-      rec.onstart = function() { document.getElementById('status').innerText = "LISTENING // Speak now..."; };
-      rec.onresult = function(e) { initLiveAudio(); sendToAI(e.results[0][0].transcript); };
-      rec.onerror = function(e) { initLiveAudio(); document.getElementById('status').innerText = "MIC ERROR // " + e.error; };
-      rec.onend = function() { initLiveAudio(); };
-      rec.start();
+
+      activeRec = new SpeechRec();
+      activeRec.lang = 'en-US';
+      activeRec.interimResults = true;
+      var finalTranscript = '';
+
+      activeRec.onstart = function() {
+        isRecRunning = true;
+        btn.innerText = "Listening... (Tap to Send)";
+        btn.style.background = "#2563eb";
+        document.getElementById('status').innerText = "LISTENING // Speak now, then tap button again...";
+      };
+
+      activeRec.onresult = function(e) {
+        var interim = '';
+        for (var i = e.resultIndex; i < e.results.length; i++) {
+          if (e.results[i].isFinal) finalTranscript += e.results[i].transcript;
+          else interim += e.results[i].transcript;
+        }
+        document.getElementById('status').innerText = "HEARD: \"" + (finalTranscript || interim) + "\"";
+      };
+
+      activeRec.onerror = function(e) {
+        document.getElementById('status').innerText = "MIC ERROR // " + e.error;
+      };
+
+      activeRec.onend = function() {
+        isRecRunning = false;
+        btn.innerText = "Push to Transmit";
+        btn.style.background = "#dc2626";
+        initLiveAudio();
+        if (finalTranscript.trim()) {
+          sendToAI(finalTranscript.trim());
+        } else {
+          document.getElementById('status').innerText = "STANDBY // No speech captured.";
+        }
+      };
+
+      activeRec.start();
     }
+
 
     document.getElementById('settingsBtn').onclick = function() {
       var p = document.getElementById('settingsPanel');
