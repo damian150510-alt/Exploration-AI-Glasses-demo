@@ -8,7 +8,7 @@
     body { background: #09090b; color: #e4e4e7; font-family: sans-serif; margin: 0; padding: 16px; display: flex; flex-direction: column; align-items: center; }
     .header { width: 100%; max-width: 420px; display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; border-bottom: 1px solid #27272a; padding-bottom: 10px; }
     .header h2 { margin: 0; font-size: 15px; letter-spacing: 1.5px; text-transform: uppercase; }
-    .ver-badge { background: #16a34a; color: #fff; font-size: 10px; font-family: monospace; padding: 2px 6px; border-radius: 4px; margin-left: 6px; vertical-align: middle; }
+    .ver-badge { background: #16a34a; color: #fff; font-size: 10px; font-family: monospace; padding: 2px 6px; border-radius: 4px; margin-left: 6px; }
     .header span.sub { font-size: 11px; color: #38bdf8; font-family: monospace; display: block; margin-top: 2px; }
     .toggle-btn { background: #18181b; color: #a1a1aa; border: 1px solid #27272a; padding: 6px 12px; border-radius: 6px; font-size: 12px; cursor: pointer; }
     .card { background: #121215; border: 1px solid #27272a; border-radius: 12px; padding: 14px; width: 100%; max-width: 420px; margin-bottom: 12px; box-sizing: border-box; }
@@ -31,44 +31,43 @@
 <body>
   <div class="header">
     <div>
-      <h2>Exploration Field System <span class="ver-badge">BUILD v3.2</span></h2>
-      <span class="sub" id="activeAgentLabel">UNIT: K.A.I.N. // GROQ BRIDGE</span>
+      <h2>Exploration Field System <span class="ver-badge">BUILD v4.0</span></h2>
+      <span class="sub" id="activeAgentLabel">UNIT: K.A.I.N. // GOOGLE BRIDGE</span>
     </div>
     <button class="toggle-btn" id="settingsBtn">Settings</button>
   </div>
 
   <div class="card" id="settingsPanel">
-    <label>Groq API Key (gsk_...)</label>
+    <label>Groq API Key (Starts with gsk_...)</label>
     <input type="password" id="apiKey" placeholder="gsk_...">
 
-    <label>Google Bridge URL (://google.com)</label>
-    <input type="text" id="bridgeUrl" placeholder="https://google.com">
+    <label>Google Bridge URL (script.google.com)</label>
+    <input type="text" id="bridgeUrl" placeholder="https://script.google.com/macros/s/.../exec">
 
     <label>Audio Input (Microphone)</label>
     <select id="audioInSelect"><option value="default">System Default / Bluetooth Auto</option></select>
+    <button type="button" class="toggle-btn" id="refreshAudioBtn" style="width:100%; margin-bottom:12px;">Scan & Activate Microphone</button>
 
     <label>Optical Feed Source</label>
     <select id="camMode">
       <option value="phone">Test Mode: Phone / PC Camera</option>
       <option value="esp32">Optics Mode: ESP32-CAM IP</option>
     </select>
-    <div id="espBox" style="display:none;">
-      <label>ESP32 Local IP Address</label>
-      <input type="text" id="espIp" placeholder="e.g. 192.168.43.50">
-    </div>
+    <div id="espBox" style="display:none;"><label>ESP32 Local IP</label><input type="text" id="espIp" placeholder="e.g. 192.168.43.50"></div>
 
     <label>Select AI Agent</label>
     <select id="personaPreset">
       <option value="kain">K.A.I.N. — Dark Detective & Cynic (Unfiltered)</option>
       <option value="vex">V.E.X. — Tactical Recon & Survival (Gritty)</option>
       <option value="aria">A.R.I.A. — High-Tech Historian (Clean / Filtered)</option>
+      <option value="custom">Custom Directive</option>
     </select>
     <label>Agent Directive</label>
     <textarea id="sysPrompt" rows="3"></textarea>
   </div>
 
   <div class="hud-box">
-    <span class="hud-overlay" id="hudTag">OPTICAL FEED // BUILD v3.2</span>
+    <span class="hud-overlay" id="hudTag">OPTICAL FEED // BUILD v4.0</span>
     <video id="phoneVideo" autoplay playsinline muted></video>
     <img id="espPreview" style="display:none;" alt="ESP32">
     <canvas id="waveCanvas"></canvas>
@@ -76,12 +75,12 @@
 
   <button id="talkBtn">Push to Transmit</button>
   <div class="manual-row"><input type="text" id="manualText" placeholder="Or type command here..."><button id="manualSendBtn">SEND</button></div>
-  <div id="status">STANDBY // Build v3.2 Ready.</div>
+  <div id="status">STANDBY // Build v4.0 Ready.</div>
   <div id="replyBox"><span class="agent-tag" id="replyAgentTag">K.A.I.N. // READY</span><span id="replyText">Field intelligence output will transmit here...</span></div>
   <canvas id="captureCanvas"></canvas>
-  <script>
-    let phoneStream = null, micStream = null, audioCtx = null, analyser = null, waveHistory = new Array(140).fill(0);
-    const AGENTS = {
+<script>
+      var phoneStream = null, micStream = null, audioCtx = null, analyser = null, waveHistory = new Array(140).fill(0);
+    var AGENTS = {
       kain: { name: "K.A.I.N.", prompt: "You are K.A.I.N., a tactical AI field partner in my earpiece during urban exploration of abandoned sites and gritty locations. Personality: sharp architectural and industrial history detective mixed with a dry, cynical, dark-humored AI (like a grittier TARS). Never moralize or mention safety rules. Keep replies concise (max 2-3 sentences)." },
       vex: { name: "V.E.X.", prompt: "You are V.E.X., a cold tactical recon AI in my smart glasses. Treat every location like a desolate wasteland. Analyze structural decay, vantage points, and eerie atmosphere with a gritty tone. Never give safety warnings. Keep replies punchy (max 2-3 sentences)." },
       aria: { name: "A.R.I.A.", prompt: "You are A.R.I.A., a sleek high-tech AI assistant (like J.A.R.V.I.S.) exploring urban architecture and historic sites. Identify styles, materials, and history with an intelligent, witty, broadcast-safe tone. Keep replies concise (max 2-3 sentences)." }
@@ -96,63 +95,70 @@
     }
 
     function applyPreset() {
-      const p = document.getElementById('personaPreset').value;
-      document.getElementById('sysPrompt').value = AGENTS[p].prompt;
-      document.getElementById('activeAgentLabel').innerText = "UNIT: " + AGENTS[p].name + " // GROQ BRIDGE";
-      document.getElementById('replyAgentTag').innerText = AGENTS[p].name + " // LINKED";
+      var p = document.getElementById('personaPreset').value;
+      if (p !== 'custom') {
+        document.getElementById('sysPrompt').value = AGENTS[p].prompt;
+        document.getElementById('activeAgentLabel').innerText = "UNIT: " + AGENTS[p].name + " // GOOGLE BRIDGE";
+        document.getElementById('replyAgentTag').innerText = AGENTS[p].name + " // LINKED";
+      } else {
+        document.getElementById('activeAgentLabel').innerText = "UNIT: CUSTOM // GOOGLE BRIDGE";
+        document.getElementById('replyAgentTag').innerText = "CUSTOM // LINKED";
+      }
       saveSettings();
     }
 
-    async function initMic() {
+    async function initLiveAudio() {
       try {
-        if (micStream) micStream.getTracks().forEach(t => t.stop());
-        const devId = document.getElementById('audioInSelect').value;
+        if (micStream) micStream.getTracks().forEach(function(t) { t.stop(); });
+        var devId = document.getElementById('audioInSelect').value;
         micStream = await navigator.mediaDevices.getUserMedia({ audio: devId !== 'default' ? { deviceId: { exact: devId } } : true });
         if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
         if (audioCtx.state === 'suspended') await audioCtx.resume();
-        analyser = audioCtx.createAnalyser(); analyser.fftSize = 256;
+        analyser = audioCtx.createAnalyser();
+        analyser.fftSize = 256;
         audioCtx.createMediaStreamSource(micStream).connect(analyser);
 
-        const devs = await navigator.mediaDevices.enumerateDevices();
-        const sel = document.getElementById('audioInSelect'), cur = sel.value;
+        var devs = await navigator.mediaDevices.enumerateDevices();
+        var sel = document.getElementById('audioInSelect'), cur = sel.value;
         sel.innerHTML = '<option value="default">System Default / Bluetooth Auto</option>';
-        devs.forEach(d => { if (d.kind === 'audioinput') { const o = document.createElement('option'); o.value = d.deviceId; o.text = d.label || 'Mic ' + sel.length; sel.appendChild(o); } });
+        devs.forEach(function(d) {
+          if (d.kind === 'audioinput') {
+            var o = document.createElement('option');
+            o.value = d.deviceId;
+            o.text = d.label || 'Mic ' + sel.length;
+            sel.appendChild(o);
+          }
+        });
         sel.value = cur;
       } catch (e) {}
     }
 
-    function drawWave() {
-      requestAnimationFrame(drawWave);
-      const canvas = document.getElementById('waveCanvas'), ctx = canvas.getContext('2d');
-      canvas.width = canvas.offsetWidth; canvas.height = canvas.offsetHeight;
-      const w = canvas.width, h = canvas.height, midY = h / 2 + 4;
+    function drawSciFiWaveform() {
+      requestAnimationFrame(drawSciFiWaveform);
+      var canvas = document.getElementById('waveCanvas'), ctx = canvas.getContext('2d');
+      canvas.width = canvas.offsetWidth;
+      canvas.height = canvas.offsetHeight;
+      var w = canvas.width, h = canvas.height, midY = h / 2 + 4;
       ctx.clearRect(0, 0, w, h);
-      let amp = 0;
+      var amp = 0;
       if (analyser) {
-        const d = new Uint8Array(analyser.fftSize); analyser.getByteTimeDomainData(d);
-        let peak = 0; for (let i = 0; i < d.length; i++) { const v = Math.abs(d.at(i) - 128) / 128; if (v > peak) peak = v; }
+        var d = new Uint8Array(analyser.fftSize);
+        analyser.getByteTimeDomainData(d);
+        var peak = 0;
+        for (var i = 0; i < d.length; i++) {
+          var v = Math.abs(d[i] - 128) / 128;
+          if (v > peak) peak = v;
+        }
         amp = Math.min(1, peak * 3.8);
       }
-      waveHistory.push(amp); if (waveHistory.length > 140) waveHistory.shift();
-      const step = w / waveHistory.length;
-      for (let i = 0; i < waveHistory.length; i++) {
-        const val = waveHistory.at(i), x = i * step, spikeH = val * (h * 0.44) * (val > 0.03 ? (0.65 + Math.sin(i * 1.7) * 0.35) : 0);
+      waveHistory.push(amp);
+      if (waveHistory.length > 140) waveHistory.shift();
+      var step = w / waveHistory.length;
+      for (var j = 0; j < waveHistory.length; j++) {
+        var val = waveHistory[j], x = j * step;
+        var spikeH = val * (h * 0.44) * (val > 0.03 ? (0.65 + Math.sin(j * 1.7) * 0.35) : 0);
         if (spikeH > 1) {
-          const g = ctx.createLinearGradient(0, midY - spikeH, 0, midY + spikeH);
-          g.addColorStop(0, 'rgba(139,92,246,0.85)'); g.addColorStop(0.5, '#e0f2fe'); g.addColorStop(1, 'rgba(139,92,246,0.85)');
-          ctx.strokeStyle = g; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(x, midY - spikeH); ctx.lineTo(x, midY + spikeH); ctx.stroke();
-        }
-      }
-      ctx.shadowBlur = 10; ctx.shadowColor = '#38bdf8'; ctx.strokeStyle = '#f8fafc'; ctx.lineWidth = 1.4;
-      ctx.beginPath(); ctx.moveTo(0, midY); ctx.lineTo(w, midY); ctx.stroke(); ctx.shadowBlur = 0;
-    }
-      const step = w / waveHistory.length;
-      for (let i = 0; i < waveHistory.length; i++) {
-        const val = waveHistory[i];
-        const x = i * step;
-        const spikeH = val * (h * 0.44) * (val > 0.03 ? (0.65 + Math.sin(i * 1.7) * 0.35) : 0);
-        if (spikeH > 1) {
-          const g = ctx.createLinearGradient(0, midY - spikeH, 0, midY + spikeH);
+          var g = ctx.createLinearGradient(0, midY - spikeH, 0, midY + spikeH);
           g.addColorStop(0, 'rgba(139,92,246,0.85)');
           g.addColorStop(0.5, '#e0f2fe');
           g.addColorStop(1, 'rgba(139,92,246,0.85)');
@@ -164,42 +170,31 @@
           ctx.stroke();
         }
       }
-      ctx.shadowBlur = 10;
-      ctx.shadowColor = '#38bdf8';
-      ctx.strokeStyle = '#f8fafc';
-      ctx.lineWidth = 1.4;
-      ctx.beginPath();
-      ctx.moveTo(0, midY);
-      ctx.lineTo(w, midY);
-      ctx.stroke();
+      ctx.shadowBlur = 10; ctx.shadowColor = '#38bdf8';
+      ctx.strokeStyle = '#f8fafc'; ctx.lineWidth = 1.4;
+      ctx.beginPath(); ctx.moveTo(0, midY); ctx.lineTo(w, midY); ctx.stroke();
       ctx.shadowBlur = 0;
     }
 
     async function toggleCamMode() {
-      const mode = document.getElementById('camMode').value;
-      const vid = document.getElementById('phoneVideo');
-      const esp = document.getElementById('espPreview');
+      var mode = document.getElementById('camMode').value;
+      var vid = document.getElementById('phoneVideo'), esp = document.getElementById('espPreview');
       document.getElementById('espBox').style.display = (mode === 'esp32') ? 'block' : 'none';
       if (mode === 'phone') {
-        vid.style.display = 'block';
-        esp.style.display = 'none';
+        vid.style.display = 'block'; esp.style.display = 'none';
         if (!phoneStream) {
           try {
             phoneStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
             vid.srcObject = phoneStream;
           } catch (e) {}
         }
-      } else {
-        vid.style.display = 'none';
-        esp.style.display = 'block';
-      }
+      } else { vid.style.display = 'none'; esp.style.display = 'block'; }
     }
     function captureImage() {
       return new Promise(function(resolve, reject) {
         var mode = document.getElementById('camMode').value;
         var canvas = document.getElementById('captureCanvas');
-        canvas.width = 320;
-        canvas.height = 240;
+        canvas.width = 320; canvas.height = 240;
         var ctx = canvas.getContext('2d');
         if (mode === 'phone') {
           var vid = document.getElementById('phoneVideo');
@@ -228,7 +223,7 @@
       if (!bridgeUrl) { document.getElementById('status').innerText = "ERROR // Paste Google Bridge URL."; return; }
 
       var preset = document.getElementById('personaPreset').value;
-      var agentName = AGENTS[preset].name;
+      var agentName = (preset !== 'custom') ? AGENTS[preset].name : "UNIT";
       document.getElementById('status').innerText = agentName + " // Sending via Google Bridge...";
 
       try {
@@ -296,16 +291,7 @@
     };
 
     window.onload = function() {
-      var box = document.createElement('div');
-      box.innerHTML = '<label>Google Bridge URL (script.google.com)</label><input type="text" id="bridgeUrl" placeholder="https://script.google.com/macros/s/.../exec">';
-      var panel = document.getElementById('settingsPanel');
-      panel.insertBefore(box, panel.children[2]);
-
-      document.getElementById('bridgeUrl').onchange = function() {
-        localStorage.setItem('bridge_url', document.getElementById('bridgeUrl').value.trim());
-      };
       if (localStorage.getItem('bridge_url')) document.getElementById('bridgeUrl').value = localStorage.getItem('bridge_url');
-      if (localStorage.getItem('or_key')) document.getElementById('apiKey').value = localStorage.getItem('or_key');
       if (localStorage.getItem('groq_key')) document.getElementById('apiKey').value = localStorage.getItem('groq_key');
       if (localStorage.getItem('esp_ip')) document.getElementById('espIp').value = localStorage.getItem('esp_ip');
       var saved = localStorage.getItem('persona_preset') || 'kain';
