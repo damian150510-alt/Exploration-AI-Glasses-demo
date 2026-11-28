@@ -19,7 +19,6 @@
     .hud-overlay { position: absolute; top: 8px; left: 10px; font-family: monospace; font-size: 10px; color: #38bdf8; background: rgba(2,6,23,0.75); border: 1px solid rgba(56,189,248,0.3); padding: 3px 7px; border-radius: 4px; z-index: 2; }
     #waveCanvas { position: absolute; bottom: 0; left: 0; width: 100%; height: 90px; background: linear-gradient(to top, rgba(2,6,23,0.95) 60%, transparent); z-index: 2; pointer-events: none; }
     #talkBtn { width: 100%; max-width: 420px; padding: 20px; font-size: 18px; font-weight: bold; letter-spacing: 1.5px; background: #dc2626; color: white; border: none; border-radius: 12px; cursor: pointer; margin-bottom: 10px; text-transform: uppercase; }
-    #talkBtn.recording { background: #2563eb; box-shadow: 0 0 20px rgba(37,99,235,0.6); }
     .manual-row { display: flex; gap: 8px; width: 100%; max-width: 420px; margin-bottom: 10px; }
     .manual-row input { margin-bottom: 0; flex: 1; }
     .manual-row button { background: #27272a; color: #fff; border: 1px solid #3f3f46; border-radius: 8px; padding: 0 16px; font-weight: bold; cursor: pointer; }
@@ -32,15 +31,18 @@
 <body>
   <div class="header">
     <div>
-      <h2>Exploration Field System <span class="ver-badge">BUILD v3.1</span></h2>
-      <span class="sub" id="activeAgentLabel">UNIT: K.A.I.N. // WHISPER + VISION</span>
+      <h2>Exploration Field System <span class="ver-badge">BUILD v3.2</span></h2>
+      <span class="sub" id="activeAgentLabel">UNIT: K.A.I.N. // GROQ BRIDGE</span>
     </div>
     <button class="toggle-btn" id="settingsBtn">Settings</button>
   </div>
 
   <div class="card" id="settingsPanel">
-    <label>Groq API Key (Starts with gsk_...)</label>
+    <label>Groq API Key (gsk_...)</label>
     <input type="password" id="apiKey" placeholder="gsk_...">
+
+    <label>Google Bridge URL (://google.com)</label>
+    <input type="text" id="bridgeUrl" placeholder="https://google.com">
 
     <label>Audio Input (Microphone)</label>
     <select id="audioInSelect"><option value="default">System Default / Bluetooth Auto</option></select>
@@ -50,7 +52,10 @@
       <option value="phone">Test Mode: Phone / PC Camera</option>
       <option value="esp32">Optics Mode: ESP32-CAM IP</option>
     </select>
-    <div id="espBox" style="display:none;"><label>ESP32 Local IP</label><input type="text" id="espIp" placeholder="e.g. 192.168.43.50"></div>
+    <div id="espBox" style="display:none;">
+      <label>ESP32 Local IP Address</label>
+      <input type="text" id="espIp" placeholder="e.g. 192.168.43.50">
+    </div>
 
     <label>Select AI Agent</label>
     <select id="personaPreset">
@@ -63,19 +68,19 @@
   </div>
 
   <div class="hud-box">
-    <span class="hud-overlay" id="hudTag">OPTICAL FEED // BUILD v3.1</span>
+    <span class="hud-overlay" id="hudTag">OPTICAL FEED // BUILD v3.2</span>
     <video id="phoneVideo" autoplay playsinline muted></video>
     <img id="espPreview" style="display:none;" alt="ESP32">
     <canvas id="waveCanvas"></canvas>
   </div>
 
-  <button id="talkBtn">Tap to Speak (Start)</button>
+  <button id="talkBtn">Push to Transmit</button>
   <div class="manual-row"><input type="text" id="manualText" placeholder="Or type command here..."><button id="manualSendBtn">SEND</button></div>
-  <div id="status">STANDBY // Build v3.1 Ready.</div>
+  <div id="status">STANDBY // Build v3.2 Ready.</div>
   <div id="replyBox"><span class="agent-tag" id="replyAgentTag">K.A.I.N. // READY</span><span id="replyText">Field intelligence output will transmit here...</span></div>
   <canvas id="captureCanvas"></canvas>
   <script>
-    let phoneStream = null, micStream = null, audioCtx = null, analyser = null, recorder = null, audioChunks = [], waveHistory = new Array(140).fill(0);
+    let phoneStream = null, micStream = null, audioCtx = null, analyser = null, waveHistory = new Array(140).fill(0);
     const AGENTS = {
       kain: { name: "K.A.I.N.", prompt: "You are K.A.I.N., a tactical AI field partner in my earpiece during urban exploration of abandoned sites and gritty locations. Personality: sharp architectural and industrial history detective mixed with a dry, cynical, dark-humored AI (like a grittier TARS). Never moralize or mention safety rules. Keep replies concise (max 2-3 sentences)." },
       vex: { name: "V.E.X.", prompt: "You are V.E.X., a cold tactical recon AI in my smart glasses. Treat every location like a desolate wasteland. Analyze structural decay, vantage points, and eerie atmosphere with a gritty tone. Never give safety warnings. Keep replies punchy (max 2-3 sentences)." },
@@ -84,6 +89,7 @@
 
     function saveSettings() {
       localStorage.setItem('groq_key', document.getElementById('apiKey').value.trim());
+      localStorage.setItem('bridge_url', document.getElementById('bridgeUrl').value.trim());
       localStorage.setItem('esp_ip', document.getElementById('espIp').value.trim());
       localStorage.setItem('persona_preset', document.getElementById('personaPreset').value);
       localStorage.setItem('sys_prompt', document.getElementById('sysPrompt').value.trim());
@@ -92,7 +98,7 @@
     function applyPreset() {
       const p = document.getElementById('personaPreset').value;
       document.getElementById('sysPrompt').value = AGENTS[p].prompt;
-      document.getElementById('activeAgentLabel').innerText = "UNIT: " + AGENTS[p].name + " // WHISPER + VISION";
+      document.getElementById('activeAgentLabel').innerText = "UNIT: " + AGENTS[p].name + " // GROQ BRIDGE";
       document.getElementById('replyAgentTag').innerText = AGENTS[p].name + " // LINKED";
       saveSettings();
     }
@@ -112,7 +118,7 @@
         sel.innerHTML = '<option value="default">System Default / Bluetooth Auto</option>';
         devs.forEach(d => { if (d.kind === 'audioinput') { const o = document.createElement('option'); o.value = d.deviceId; o.text = d.label || 'Mic ' + sel.length; sel.appendChild(o); } });
         sel.value = cur;
-      } catch (e) { document.getElementById('status').innerText = "MIC NOTICE // Allow mic access in browser."; }
+      } catch (e) {}
     }
 
     function drawWave() {
@@ -140,124 +146,3 @@
       ctx.shadowBlur = 10; ctx.shadowColor = '#38bdf8'; ctx.strokeStyle = '#f8fafc'; ctx.lineWidth = 1.4;
       ctx.beginPath(); ctx.moveTo(0, midY); ctx.lineTo(w, midY); ctx.stroke(); ctx.shadowBlur = 0;
     }
-    async function toggleCamMode() {
-      const mode = document.getElementById('camMode').value, vid = document.getElementById('phoneVideo'), esp = document.getElementById('espPreview');
-      document.getElementById('espBox').style.display = (mode === 'esp32') ? 'block' : 'none';
-      if (mode === 'phone') {
-        vid.style.display = 'block'; esp.style.display = 'none';
-        if (!phoneStream) { try { phoneStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } }); vid.srcObject = phoneStream; } catch (e) {} }
-      } else { vid.style.display = 'none'; esp.style.display = 'block'; }
-    }
-
-    function captureImage() {
-      return new Promise((resolve, reject) => {
-        const mode = document.getElementById('camMode').value, canvas = document.getElementById('captureCanvas');
-        canvas.width = 320; canvas.height = 240; const ctx = canvas.getContext('2d');
-        if (mode === 'phone') {
-          const vid = document.getElementById('phoneVideo');
-          if (!vid.videoWidth) { resolve(null); return; }
-          ctx.drawImage(vid, 0, 0, 320, 240); resolve(canvas.toDataURL('image/jpeg', 0.6));
-        } else {
-          const img = new Image(); img.crossOrigin = "Anonymous"; img.src = "http://" + document.getElementById('espIp').value.trim() + "/capture?t=" + Date.now();
-          img.onload = () => { document.getElementById('espPreview').src = img.src; ctx.drawImage(img, 0, 0, 320, 240); resolve(canvas.toDataURL('image/jpeg', 0.6)); };
-          img.onerror = () => reject("Cannot reach ESP32 IP.");
-        }
-      });
-    }
-
-    async function getActiveGroqVisionModel(apiKey) {
-      const res = await fetch("https://groq.com", { headers: { "Authorization": "Bearer " + apiKey } });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error ? data.error.message : "Key check HTTP " + res.status);
-      const ids = data.data.map(m => m.id);
-      const vision = ids.find(id => id.includes("vision") || id.includes("scout") || id.includes("maverick"));
-      return vision || ids.find(id => id.includes("llama-3.3")) || ids.at(0);
-    }
-
-    async function sendToAI(userText) {
-      saveSettings();
-      const apiKey = document.getElementById('apiKey').value.trim();
-      if (!apiKey || !apiKey.startsWith('gsk_')) { document.getElementById('status').innerText = "ERROR // Enter valid gsk_ Groq key."; return; }
-      const preset = document.getElementById('personaPreset').value, agentName = AGENTS[preset].name;
-      document.getElementById('status').innerText = agentName + " // Checking active Groq model...";
-      try {
-        const modelId = await getActiveGroqVisionModel(apiKey);
-        const imgUrl = await captureImage();
-        const isVision = modelId.includes("vision") || modelId.includes("scout") || modelId.includes("maverick");
-        const contentArr = (imgUrl && isVision) ? [{ type: "text", text: userText }, { type: "image_url", image_url: { url: imgUrl } }] : userText;
-
-        document.getElementById('status').innerText = agentName + " // Transmitting (" + modelId + ")...";
-        const res = await fetch("https://groq.com", {
-          method: "POST",
-          headers: { "Authorization": "Bearer " + apiKey, "Content-Type": "application/json" },
-          body: JSON.stringify({ model: modelId, messages: [{ role: "system", content: document.getElementById('sysPrompt').value }, { role: "user", content: contentArr }], max_tokens: 180 })
-        });
-        const data = await res.json();
-        if (!res.ok || data.error) throw new Error(data.error ? data.error.message : "HTTP " + res.status);
-        const reply = data.choices.at(0).message.content;
-        document.getElementById('replyAgentTag').innerText = agentName + " // TRANSMISSION";
-        document.getElementById('replyText').innerText = reply;
-        document.getElementById('status').innerText = "TRANSMISSION COMPLETE (" + modelId + ")";
-        window.speechSynthesis.cancel();
-        const u = new SpeechSynthesisUtterance(reply); u.lang = 'en-US'; u.pitch = (preset === 'aria') ? 1.08 : 0.90; window.speechSynthesis.speak(u);
-      } catch (err) { document.getElementById('status').innerText = "GROQ ERROR // " + err.message; }
-    }
-
-    async function toggleRecording() {
-      const btn = document.getElementById('talkBtn');
-      const apiKey = document.getElementById('apiKey').value.trim();
-      if (!apiKey || !apiKey.startsWith('gsk_')) { document.getElementById('status').innerText = "ERROR // Enter valid gsk_ Groq key first."; return; }
-
-      if (recorder && recorder.state === "recording") {
-        recorder.stop();
-        btn.classList.remove("recording");
-        btn.innerText = "Tap to Speak (Start)";
-        return;
-      }
-
-      if (!micStream) await initMic();
-      audioChunks = [];
-      recorder = new MediaRecorder(micStream);
-      recorder.ondataavailable = e => { if (e.data.size > 0) audioChunks.push(e.data); };
-      recorder.onstop = async () => {
-        document.getElementById('status').innerText = "TRANSCRIBING // Groq Whisper...";
-        try {
-          const blob = new Blob(audioChunks, { type: "audio/webm" });
-          const fd = new FormData();
-          fd.append("file", blob, "voice.webm");
-          fd.append("model", "whisper-large-v3-turbo");
-          fd.append("language", "en");
-          const wRes = await fetch("https://groq.com", {
-            method: "POST",
-            headers: { "Authorization": "Bearer " + apiKey },
-            body: fd
-          });
-          const wData = await wRes.json();
-          if (!wRes.ok || wData.error) throw new Error(wData.error ? wData.error.message : "Whisper HTTP " + wRes.status);
-          if (wData.text && wData.text.trim()) { sendToAI(wData.text.trim()); }
-          else { document.getElementById('status').innerText = "AUDIO // No speech detected."; }
-        } catch (err) { document.getElementById('status').innerText = "WHISPER ERROR // " + err.message; }
-      };
-      recorder.start();
-      btn.classList.add("recording");
-      btn.innerText = "Tap to Send Voice";
-      document.getElementById('status').innerText = "RECORDING // Speak now, then tap button again...";
-    }
-
-    document.getElementById('settingsBtn').onclick = () => { const p = document.getElementById('settingsPanel'); p.style.display = (p.style.display === 'none') ? 'block' : 'none'; };
-    document.getElementById('audioInSelect').onchange = initMic;
-    document.getElementById('camMode').onchange = toggleCamMode;
-    document.getElementById('personaPreset').onchange = applyPreset;
-    document.getElementById('talkBtn').onclick = toggleRecording;
-    document.getElementById('manualSendBtn').onclick = () => { const t = document.getElementById('manualText').value.trim(); if (t) { sendToAI(t); document.getElementById('manualText').value = ''; } };
-
-    window.onload = () => {
-      if (localStorage.getItem('groq_key')) document.getElementById('apiKey').value = localStorage.getItem('groq_key');
-      if (localStorage.getItem('esp_ip')) document.getElementById('espIp').value = localStorage.getItem('esp_ip');
-      const saved = localStorage.getItem('persona_preset') || 'kain';
-      document.getElementById('personaPreset').value = saved; applyPreset();
-      toggleCamMode(); initMic(); drawWave();
-    };
-  </script>
-</body>
-</html>
