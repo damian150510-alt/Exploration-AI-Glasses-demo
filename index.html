@@ -233,6 +233,7 @@
             document.getElementById('status').innerText = "RAW GOOGLE REPLY // " + xhr.responseText.substring(0, 120);
             return;
           }
+if (data.error) { document.getElementById('status').innerText = "GROQ ERROR // " + data.error.message; return; }
 
           var reply = data.choices[0].message.content;
           document.getElementById('replyAgentTag').innerText = agentName + " // TRANSMISSION";
