@@ -226,17 +226,14 @@
       var agentName = (preset !== 'custom') ? AGENTS[preset].name : "UNIT";
       document.getElementById('status').innerText = agentName + " // Sending via Google Bridge...";
 
-      try {
-        var imgUrl = await captureImage();
-        var contentArr = imgUrl ? [{ type: "text", text: userText }, { type: "image_url", image_url: { url: imgUrl } }] : userText;
-        var xhr = new XMLHttpRequest();
-        xhr.open("POST", bridgeUrl, true);
-        xhr.onload = function() {
-          var data = JSON.parse(xhr.responseText);
-          if (data.error) {
-            document.getElementById('status').innerText = "BRIDGE ERROR // " + data.error.message;
+              xhr.onload = function() {
+          try {
+            var data = JSON.parse(xhr.responseText);
+          } catch (e) {
+            document.getElementById('status').innerText = "RAW GOOGLE REPLY // " + xhr.responseText.substring(0, 120);
             return;
           }
+
           var reply = data.choices[0].message.content;
           document.getElementById('replyAgentTag').innerText = agentName + " // TRANSMISSION";
           document.getElementById('replyText').innerText = reply;
