@@ -146,3 +146,175 @@
       ctx.shadowBlur = 10; ctx.shadowColor = '#38bdf8'; ctx.strokeStyle = '#f8fafc'; ctx.lineWidth = 1.4;
       ctx.beginPath(); ctx.moveTo(0, midY); ctx.lineTo(w, midY); ctx.stroke(); ctx.shadowBlur = 0;
     }
+      const step = w / waveHistory.length;
+      for (let i = 0; i < waveHistory.length; i++) {
+        const val = waveHistory[i];
+        const x = i * step;
+        const spikeH = val * (h * 0.44) * (val > 0.03 ? (0.65 + Math.sin(i * 1.7) * 0.35) : 0);
+        if (spikeH > 1) {
+          const g = ctx.createLinearGradient(0, midY - spikeH, 0, midY + spikeH);
+          g.addColorStop(0, 'rgba(139,92,246,0.85)');
+          g.addColorStop(0.5, '#e0f2fe');
+          g.addColorStop(1, 'rgba(139,92,246,0.85)');
+          ctx.strokeStyle = g;
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          ctx.moveTo(x, midY - spikeH);
+          ctx.lineTo(x, midY + spikeH);
+          ctx.stroke();
+        }
+      }
+      ctx.shadowBlur = 10;
+      ctx.shadowColor = '#38bdf8';
+      ctx.strokeStyle = '#f8fafc';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.moveTo(0, midY);
+      ctx.lineTo(w, midY);
+      ctx.stroke();
+      ctx.shadowBlur = 0;
+    }
+
+    async function toggleCamMode() {
+      const mode = document.getElementById('camMode').value;
+      const vid = document.getElementById('phoneVideo');
+      const esp = document.getElementById('espPreview');
+      document.getElementById('espBox').style.display = (mode === 'esp32') ? 'block' : 'none';
+      if (mode === 'phone') {
+        vid.style.display = 'block';
+        esp.style.display = 'none';
+        if (!phoneStream) {
+          try {
+            phoneStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+            vid.srcObject = phoneStream;
+          } catch (e) {}
+        }
+      } else {
+        vid.style.display = 'none';
+        esp.style.display = 'block';
+      }
+    }
+    function captureImage() {
+      return new Promise(function(resolve, reject) {
+        var mode = document.getElementById('camMode').value;
+        var canvas = document.getElementById('captureCanvas');
+        canvas.width = 320;
+        canvas.height = 240;
+        var ctx = canvas.getContext('2d');
+        if (mode === 'phone') {
+          var vid = document.getElementById('phoneVideo');
+          if (!vid.videoWidth) { resolve(null); return; }
+          ctx.drawImage(vid, 0, 0, 320, 240);
+          resolve(canvas.toDataURL('image/jpeg', 0.6));
+        } else {
+          var img = new Image();
+          img.crossOrigin = "Anonymous";
+          img.src = "http://" + document.getElementById('espIp').value.trim() + "/capture?t=" + Date.now();
+          img.onload = function() {
+            document.getElementById('espPreview').src = img.src;
+            ctx.drawImage(img, 0, 0, 320, 240);
+            resolve(canvas.toDataURL('image/jpeg', 0.6));
+          };
+          img.onerror = function() { reject("Cannot reach ESP32 IP."); };
+        }
+      });
+    }
+
+    async function sendToAI(userText) {
+      saveSettings();
+      var apiKey = document.getElementById('apiKey').value.trim();
+      var bridgeUrl = document.getElementById('bridgeUrl').value.trim();
+      if (!apiKey) { document.getElementById('status').innerText = "ERROR // Enter Groq API key."; return; }
+      if (!bridgeUrl) { document.getElementById('status').innerText = "ERROR // Paste Google Bridge URL."; return; }
+
+      var preset = document.getElementById('personaPreset').value;
+      var agentName = AGENTS[preset].name;
+      document.getElementById('status').innerText = agentName + " // Sending via Google Bridge...";
+
+      try {
+        var imgUrl = await captureImage();
+        var contentArr = imgUrl ? [{ type: "text", text: userText }, { type: "image_url", image_url: { url: imgUrl } }] : userText;
+        var xhr = new XMLHttpRequest();
+        xhr.open("POST", bridgeUrl, true);
+        xhr.onload = function() {
+          var data = JSON.parse(xhr.responseText);
+          if (data.error) {
+            document.getElementById('status').innerText = "BRIDGE ERROR // " + data.error.message;
+            return;
+          }
+          var reply = data.choices[0].message.content;
+          document.getElementById('replyAgentTag').innerText = agentName + " // TRANSMISSION";
+          document.getElementById('replyText').innerText = reply;
+          document.getElementById('status').innerText = "TRANSMISSION COMPLETE";
+          window.speechSynthesis.cancel();
+          var u = new SpeechSynthesisUtterance(reply);
+          u.lang = 'en-US';
+          u.pitch = (preset === 'aria') ? 1.08 : 0.90;
+          window.speechSynthesis.speak(u);
+        };
+        xhr.onerror = function() {
+          document.getElementById('status').innerText = "NETWORK ERROR // Check Bridge URL";
+        };
+        xhr.send(JSON.stringify({
+          apiKey: apiKey,
+          messages: [
+            { role: "system", content: document.getElementById('sysPrompt').value },
+            { role: "user", content: contentArr }
+          ]
+        }));
+      } catch (err) {
+        document.getElementById('status').innerText = "ERROR // " + err.message;
+      }
+    }
+
+    function startInteraction() {
+      if (micStream) { micStream.getTracks().forEach(function(t) { t.stop(); }); micStream = null; analyser = null; }
+      var SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SpeechRec) { alert("Use Google Chrome."); return; }
+      var rec = new SpeechRec();
+      rec.lang = 'en-US';
+      rec.interimResults = false;
+      rec.onstart = function() { document.getElementById('status').innerText = "LISTENING // Speak now..."; };
+      rec.onresult = function(e) { initLiveAudio(); sendToAI(e.results[0][0].transcript); };
+      rec.onerror = function(e) { initLiveAudio(); document.getElementById('status').innerText = "MIC ERROR // " + e.error; };
+      rec.onend = function() { initLiveAudio(); };
+      rec.start();
+    }
+
+    document.getElementById('settingsBtn').onclick = function() {
+      var p = document.getElementById('settingsPanel');
+      p.style.display = (p.style.display === 'none') ? 'block' : 'none';
+    };
+    document.getElementById('refreshAudioBtn').onclick = initLiveAudio;
+    document.getElementById('audioInSelect').onchange = initLiveAudio;
+    document.getElementById('camMode').onchange = toggleCamMode;
+    document.getElementById('personaPreset').onchange = applyPreset;
+    document.getElementById('talkBtn').onclick = startInteraction;
+    document.getElementById('manualSendBtn').onclick = function() {
+      var t = document.getElementById('manualText').value.trim();
+      if (t) { sendToAI(t); document.getElementById('manualText').value = ''; }
+    };
+
+    window.onload = function() {
+      var box = document.createElement('div');
+      box.innerHTML = '<label>Google Bridge URL (script.google.com)</label><input type="text" id="bridgeUrl" placeholder="https://script.google.com/macros/s/.../exec">';
+      var panel = document.getElementById('settingsPanel');
+      panel.insertBefore(box, panel.children[2]);
+
+      document.getElementById('bridgeUrl').onchange = function() {
+        localStorage.setItem('bridge_url', document.getElementById('bridgeUrl').value.trim());
+      };
+      if (localStorage.getItem('bridge_url')) document.getElementById('bridgeUrl').value = localStorage.getItem('bridge_url');
+      if (localStorage.getItem('or_key')) document.getElementById('apiKey').value = localStorage.getItem('or_key');
+      if (localStorage.getItem('groq_key')) document.getElementById('apiKey').value = localStorage.getItem('groq_key');
+      if (localStorage.getItem('esp_ip')) document.getElementById('espIp').value = localStorage.getItem('esp_ip');
+      var saved = localStorage.getItem('persona_preset') || 'kain';
+      document.getElementById('personaPreset').value = saved;
+      applyPreset();
+      toggleCamMode();
+      initLiveAudio();
+      drawSciFiWaveform();
+    };
+</script>
+</body>
+</html>
