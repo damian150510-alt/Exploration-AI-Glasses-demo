@@ -46,6 +46,15 @@
 
     <label>Audio Input (Microphone)</label>
     <select id="audioInSelect"><option value="default">System Default / Bluetooth Auto</option></select>
+        <label>Audio Output (Headphones / Speaker)</label>
+    <select id="audioOutSelect"><option value="default">System Default / Bluetooth Auto</option></select>
+
+    <label>Language / Sprog</label>
+    <select id="langSelect">
+      <option value="en-US">English (US)</option>
+      <option value="da-DK">Dansk (DK)</option>
+    </select>
+
     <button type="button" class="toggle-btn" id="refreshAudioBtn" style="width:100%; margin-bottom:12px;">Scan & Activate Microphone</button>
 
     <label>Optical Feed Source</label>
@@ -279,9 +288,10 @@
       if (!SpeechRec) { alert("Use Google Chrome."); return; }
 
       activeRec = new SpeechRec();
-      activeRec.lang = 'en-US';
+      activeRec.lang = document.getElementById('langSelect').value;
+      activeRec.continuous = true;
       activeRec.interimResults = true;
-      var finalTranscript = '';
+      var finalTranscript = '', lastInterim = '';
 
       activeRec.onstart = function() {
         isRecRunning = true;
@@ -293,10 +303,12 @@
       activeRec.onresult = function(e) {
         var interim = '';
         for (var i = e.resultIndex; i < e.results.length; i++) {
-          if (e.results[i].isFinal) finalTranscript += e.results[i].transcript;
-          else interim += e.results[i].transcript;
+          var txt = e.results[i].transcript || '';
+          if (e.results[i].isFinal) finalTranscript += txt + ' ';
+          else interim += txt;
         }
-        document.getElementById('status').innerText = "HEARD: \"" + (finalTranscript || interim) + "\"";
+        lastInterim = interim;
+        document.getElementById('status').innerText = "HEARD: \"" + (finalTranscript + interim).trim() + "\"";
       };
 
       activeRec.onerror = function(e) {
@@ -308,8 +320,9 @@
         btn.innerText = "Push to Transmit";
         btn.style.background = "#dc2626";
         initLiveAudio();
-        if (finalTranscript.trim()) {
-          sendToAI(finalTranscript.trim());
+        var spoken = (finalTranscript + ' ' + lastInterim).trim();
+        if (spoken) {
+          sendToAI(spoken);
         } else {
           document.getElementById('status').innerText = "STANDBY // No speech captured.";
         }
@@ -318,13 +331,33 @@
       activeRec.start();
     }
 
+    async function populateAudioDevices() {
+      await initLiveAudio();
+      try {
+        var devs = await navigator.mediaDevices.enumerateDevices();
+        var outSel = document.getElementById('audioOutSelect'), curOut = outSel.value;
+        outSel.innerHTML = '<option value="default">System Default / Bluetooth Auto</option>';
+        devs.forEach(function(d) {
+          if (d.kind === 'audiooutput') {
+            var o = document.createElement('option');
+            o.value = d.deviceId;
+            o.text = d.label || 'Speaker/Headset ' + outSel.length;
+            outSel.appendChild(o);
+          }
+        });
+        outSel.value = curOut;
+      } catch (e) {}
+    }
 
     document.getElementById('settingsBtn').onclick = function() {
       var p = document.getElementById('settingsPanel');
       p.style.display = (p.style.display === 'none') ? 'block' : 'none';
     };
-    document.getElementById('refreshAudioBtn').onclick = initLiveAudio;
-    document.getElementById('audioInSelect').onchange = initLiveAudio;
+    document.getElementById('refreshAudioBtn').onclick = populateAudioDevices;
+    document.getElementById('audioInSelect').onchange = populateAudioDevices;
+    document.getElementById('langSelect').onchange = function() {
+      localStorage.setItem('sys_lang', document.getElementById('langSelect').value);
+    };
     document.getElementById('camMode').onchange = toggleCamMode;
     document.getElementById('personaPreset').onchange = applyPreset;
     document.getElementById('talkBtn').onclick = startInteraction;
@@ -337,13 +370,15 @@
       if (localStorage.getItem('bridge_url')) document.getElementById('bridgeUrl').value = localStorage.getItem('bridge_url');
       if (localStorage.getItem('groq_key')) document.getElementById('apiKey').value = localStorage.getItem('groq_key');
       if (localStorage.getItem('esp_ip')) document.getElementById('espIp').value = localStorage.getItem('esp_ip');
+      if (localStorage.getItem('sys_lang')) document.getElementById('langSelect').value = localStorage.getItem('sys_lang');
       var saved = localStorage.getItem('persona_preset') || 'kain';
       document.getElementById('personaPreset').value = saved;
       applyPreset();
       toggleCamMode();
-      initLiveAudio();
+      populateAudioDevices();
       drawSciFiWaveform();
     };
+
 </script>
 </body>
 </html>
