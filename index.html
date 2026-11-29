@@ -339,7 +339,7 @@
         activeRec.stop();
         return;
       }
-//      if (micStream) { micStream.getTracks().forEach(function(t) { t.stop(); }); micStream = null; analyser = null; }
+      if (micStream) { micStream.getTracks().forEach(function(t) { t.stop(); }); micStream = null; analyser = null; }
       var SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
       if (!SpeechRec) { alert("Use Google Chrome."); return; }
 
