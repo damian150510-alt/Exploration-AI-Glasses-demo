@@ -160,6 +160,10 @@
         }
         amp = Math.min(1, peak * 3.8);
       }
+         else if (isRecRunning || window.speechSynthesis.speaking) {
+     amp = 0.25 + Math.abs(Math.sin(Date.now() / 110)) * 0.55;
+   }
+
       waveHistory.push(amp);
       if (waveHistory.length > 140) waveHistory.shift();
       var step = w / waveHistory.length;
