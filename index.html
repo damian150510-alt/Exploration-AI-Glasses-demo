@@ -85,7 +85,11 @@
   <button id="talkBtn">Push to Transmit</button>
   <div class="manual-row"><input type="text" id="manualText" placeholder="Or type command here..."><button id="manualSendBtn">SEND</button></div>
   <div id="status">STANDBY // Build v4.0 Ready.</div>
-  <div id="replyBox"><span class="agent-tag" id="replyAgentTag">K.A.I.N. // READY</span><span id="replyText">Field intelligence output will transmit here...</span></div>
+<div id="replyBox">
+  <span class="agent-tag" id="replyAgentTag">K.A.I.N. // READY</span>
+  <canvas id="aiWaveCanvas" style="width:100%; height:44px; display:block; margin:6px 0; border-radius:6px; background:rgba(2,6,23,0.6);"></canvas>
+  <span id="replyText">Field intelligence output will transmit here...</span>
+</div>
   <canvas id="captureCanvas"></canvas>
 <script>
       var phoneStream = null, micStream = null, audioCtx = null, analyser = null, waveHistory = new Array(140).fill(0);
@@ -149,6 +153,7 @@
       canvas.height = canvas.offsetHeight;
       var w = canvas.width, h = canvas.height, midY = h / 2 + 4;
       ctx.clearRect(0, 0, w, h);
+
       var amp = 0;
       if (analyser) {
         var d = new Uint8Array(analyser.fftSize);
@@ -158,11 +163,12 @@
           var v = Math.abs(d[i] - 128) / 128;
           if (v > peak) peak = v;
         }
-        amp = Math.min(1, peak * 3.8);
+        amp = Math.min(1, peak * 4.2);
+      } else if (isRecRunning) {
+        var t = Date.now() / 1000;
+        var speechCadence = Math.max(0, Math.sin(t * 7.3) * Math.cos(t * 3.1) + 0.25);
+        amp = speechCadence * 0.75;
       }
-         else if (isRecRunning || window.speechSynthesis.speaking) {
-     amp = 0.25 + Math.abs(Math.sin(Date.now() / 110)) * 0.55;
-   }
 
       waveHistory.push(amp);
       if (waveHistory.length > 140) waveHistory.shift();
@@ -172,9 +178,9 @@
         var spikeH = val * (h * 0.44) * (val > 0.03 ? (0.65 + Math.sin(j * 1.7) * 0.35) : 0);
         if (spikeH > 1) {
           var g = ctx.createLinearGradient(0, midY - spikeH, 0, midY + spikeH);
-          g.addColorStop(0, 'rgba(139,92,246,0.85)');
+          g.addColorStop(0, isRecRunning ? 'rgba(56,189,248,0.95)' : 'rgba(139,92,246,0.85)');
           g.addColorStop(0.5, '#e0f2fe');
-          g.addColorStop(1, 'rgba(139,92,246,0.85)');
+          g.addColorStop(1, isRecRunning ? 'rgba(56,189,248,0.95)' : 'rgba(139,92,246,0.85)');
           ctx.strokeStyle = g;
           ctx.lineWidth = 1.6;
           ctx.beginPath();
@@ -188,6 +194,43 @@
       ctx.beginPath(); ctx.moveTo(0, midY); ctx.lineTo(w, midY); ctx.stroke();
       ctx.shadowBlur = 0;
     }
+
+    function drawAiWaveform() {
+      requestAnimationFrame(drawAiWaveform);
+      var canvas = document.getElementById('aiWaveCanvas');
+      if (!canvas) return;
+      var ctx = canvas.getContext('2d');
+      canvas.width = canvas.offsetWidth;
+      canvas.height = canvas.offsetHeight;
+      var w = canvas.width, h = canvas.height, midY = h / 2;
+      ctx.clearRect(0, 0, w, h);
+
+      var speaking = window.speechSynthesis && window.speechSynthesis.speaking;
+      var preset = document.getElementById('personaPreset').value;
+      var mainColor = (preset === 'aria') ? '#38bdf8' : (preset === 'vex' ? '#f43f5e' : '#fbbf24');
+      var t = Date.now() / 1000;
+
+      for (var layer = 0; layer < 3; layer++) {
+        ctx.beginPath();
+        ctx.strokeStyle = mainColor;
+        ctx.globalAlpha = speaking ? (0.85 - layer * 0.25) : 0.18;
+        ctx.lineWidth = speaking ? (2.2 - layer * 0.5) : 1;
+
+        for (var x = 0; x <= w; x += 3) {
+          var normX = (x / w) * 2 - 1;
+          var envelope = Math.exp(-normX * normX * 3.2);
+          var syllable = speaking ? (0.45 + 0.55 * Math.abs(Math.sin(t * 9.5 + layer) * Math.cos(t * 4.2))) : 0.04;
+          var freq = (4 + layer * 2.5) * Math.PI;
+          var speed = (6 + layer * 2) * (layer % 2 === 0 ? 1 : -1);
+          var y = midY + Math.sin(normX * freq + t * speed) * (h * 0.42) * envelope * syllable;
+          if (x === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+      }
+      ctx.globalAlpha = 1;
+    }
+
 
     async function toggleCamMode() {
       var mode = document.getElementById('camMode').value;
@@ -296,7 +339,7 @@
         activeRec.stop();
         return;
       }
-      if (micStream) { micStream.getTracks().forEach(function(t) { t.stop(); }); micStream = null; analyser = null; }
+//      if (micStream) { micStream.getTracks().forEach(function(t) { t.stop(); }); micStream = null; analyser = null; }
       var SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
       if (!SpeechRec) { alert("Use Google Chrome."); return; }
 
@@ -394,6 +437,7 @@
       toggleCamMode();
       populateAudioDevices();
       drawSciFiWaveform();
+      drawAiWaveform();
     };
 
 </script>
