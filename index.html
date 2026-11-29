@@ -253,7 +253,7 @@
             document.getElementById('status').innerText = "TRANSMISSION COMPLETE";
             window.speechSynthesis.cancel();
             var u = new SpeechSynthesisUtterance(reply);
-            u.lang = 'en-US';
+            u.lang = document.getElementById('langSelect').value;
             u.pitch = (preset === 'aria') ? 1.08 : 0.90;
             window.speechSynthesis.speak(u);
           } catch (e) {
@@ -277,7 +277,16 @@
 
 
     var activeRec = null, isRecRunning = false;
+    function unlockSpeech() {
+      try {
+        var s = new SpeechSynthesisUtterance("");
+        s.volume = 0;
+        window.speechSynthesis.speak(s);
+      } catch (e) {}
+    }
+
     function startInteraction() {
+      unlockSpeech();
       var btn = document.getElementById('talkBtn');
       if (isRecRunning && activeRec) {
         activeRec.stop();
@@ -303,8 +312,10 @@
       activeRec.onresult = function(e) {
         var interim = '';
         for (var i = e.resultIndex; i < e.results.length; i++) {
-          var txt = e.results[i].transcript || '';
-          if (e.results[i].isFinal) finalTranscript += txt + ' ';
+          var resItem = e.results.item(i);
+          var alt = resItem ? resItem.item(0) : null;
+          var txt = alt ? alt.transcript : '';
+          if (resItem && resItem.isFinal) finalTranscript += txt + ' ';
           else interim += txt;
         }
         lastInterim = interim;
@@ -319,7 +330,7 @@
         isRecRunning = false;
         btn.innerText = "Push to Transmit";
         btn.style.background = "#dc2626";
-        initLiveAudio();
+        setTimeout(populateAudioDevices, 300);
         var spoken = (finalTranscript + ' ' + lastInterim).trim();
         if (spoken) {
           sendToAI(spoken);
@@ -362,9 +373,11 @@
     document.getElementById('personaPreset').onchange = applyPreset;
     document.getElementById('talkBtn').onclick = startInteraction;
     document.getElementById('manualSendBtn').onclick = function() {
+      unlockSpeech();
       var t = document.getElementById('manualText').value.trim();
       if (t) { sendToAI(t); document.getElementById('manualText').value = ''; }
     };
+
 
     window.onload = function() {
       if (localStorage.getItem('bridge_url')) document.getElementById('bridgeUrl').value = localStorage.getItem('bridge_url');
